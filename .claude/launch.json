@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "deck-demo",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=$HOME/.nvm/versions/node/v22.23.5/bin:$PATH && P=${PORT:-5173} && npx concurrently -k \"vite --host 127.0.0.1 --port $P --strictPort\" \"PORT=8118 DELUGE_DEMO=1 node server/index.mjs\""
+      ],
+      "port": 5173
+    }
+  ]
+}

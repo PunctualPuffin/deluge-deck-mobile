@@ -1,3 +1,14 @@
+## 1.1.0 — Darkhand-only, phone-first fork
+
+- Fork from micro23/deluge-deck 1.0.105 with fresh history; eggs and generated bundles are no longer committed (repository 881 MB → 7 MB, egg 7 MB → 0.5 MB).
+- Keep only the Darkhand theme; remove the other 37 themes, their artwork, the theme switcher and the on-demand theme packs.
+- Phone layout: sticky translucent app bar with live rates, compact one-line torrent rows with a thin progress bar, Select mode for bulk actions, a floating add button, and a dense stats grid.
+- Installable web app: dark `theme-color`, iOS and Android home-screen meta tags, web app manifest and icons, and a dark, non-bouncing page behind the app.
+- Filter by tracker: chips on phones and a Trackers section in the desktop sidebar.
+- Sort by date added, newest first, by default; "Date added" added to the phone sort menu and the Added column shown by default.
+- The add-torrent dialog now starts with Deluge's default download folder filled in.
+- Docker test environment with legal test torrents (`docker/`).
+
 ## 1.0.105 — four distinct dashboard themes
 
 - Turn Paper into a leather-bound notebook with metal rings, ruled sheets, and ledger lines that follow the live table columns.

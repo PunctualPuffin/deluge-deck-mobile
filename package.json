@@ -1,6 +1,6 @@
 {
   "name": "deluge-deck",
-  "version": "1.0.105",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,16 +10,13 @@
     "start": "node server/index.mjs",
     "demo": "DELUGE_DEMO=1 node server/index.mjs",
     "verify:deluge": "node scripts/verify-deluge.mjs",
-    "verify:themes": "node scripts/verify-theme-layout.mjs",
-    "verify:theme-menu": "node scripts/verify-theme-menu.mjs",
-    "verify:package-styles": "node scripts/verify-package-styles.mjs",
     "verify:release": "node scripts/verify-release.mjs",
     "release:check": "npm test && npm run check && npm run verify:release",
     "test": "node --test server/*.test.mjs",
     "check": "vite build && node --check server/index.mjs && node --check server/hosted-layout-fixture.mjs",
     "verify:performance": "node scripts/verify-performance.mjs",
-    "verify:windowing": "node scripts/verify-windowing-and-themes.mjs",
-    "verify:theme-shortcuts": "node scripts/verify-theme-shortcuts.mjs"
+    "docker:install": "npm run build:plugin && bash docker/install-egg.sh",
+    "dev:demo": "concurrently -k \"vite --host 127.0.0.1\" \"DELUGE_DEMO=1 node server/index.mjs\""
   },
   "dependencies": {
     "lucide-react": "1.38.0",

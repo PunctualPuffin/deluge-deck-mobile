@@ -1,0 +1,17 @@
+name: deluge-deck-test
+services:
+  deluge:
+    image: lscr.io/linuxserver/deluge:2.2.0-ls388
+    container_name: deluge-deck-test
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    volumes:
+      - ./state/config:/config
+      - ./state/downloads:/downloads
+    ports:
+      - "8112:8112"
+      - "6881:6881"
+      - "6881:6881/udp"
+    restart: unless-stopped

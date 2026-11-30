@@ -4,76 +4,19 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { contrastRatio, themeAccentPairs, themePalettes } from './theme-contrast.mjs';
-import { THEMES, THEME_CATEGORIES } from '../src/app/themes.js';
-import { SPORTS_CLUBS, SPORTS_GROUPS } from '../src/app/sports-clubs.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const source = async () => {
-  const [main, api, themes, sports] = await Promise.all([
+  const [main, api] = await Promise.all([
     readFile(path.join(root, 'src/main.jsx'), 'utf8'),
     readFile(path.join(root, 'src/app/api.js'), 'utf8'),
-    readFile(path.join(root, 'src/app/themes.js'), 'utf8'),
-    readFile(path.join(root, 'src/app/sports-clubs.js'), 'utf8'),
   ]);
-  return `${main}\n${api}\n${themes}\n${sports}`;
+  return `${main}\n${api}`;
 };
 const themeStyles = async () => (await Promise.all([
-  readFile(path.join(root, 'src/styles.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/terminal.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/sports.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/sports-expansion.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/mets.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/sports-bespoke.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/yankees.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/sports-heritage.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/darkhand.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/matrix.css'), 'utf8'),
-  readFile(path.join(root, 'src/themes/core-refined.css'), 'utf8'),
-])).join('\n');
-
-test('theme categories cover every persistent theme once with stable sports identities', async () => {
-  assert.deepEqual(THEME_CATEGORIES.map(({ label }) => label), ['Regular themes', 'Holiday themes', 'Sports themes']);
-  const grouped = THEME_CATEGORIES.flatMap(({ themes }) => themes);
-  assert.equal(new Set(grouped).size, grouped.length);
-  assert.deepEqual([...grouped].sort(), THEMES.map(([id]) => id).sort());
-  assert.deepEqual(THEME_CATEGORIES.find(({ id }) => id === 'sports').themes, SPORTS_GROUPS.flatMap(group => group.themes));
-  assert.deepEqual(SPORTS_GROUPS.map(group => [group.label, group.themes.length]), [['Baseball', 6], ['Basketball', 6], ['Football', 6], ['Hockey', 6]]);
-  const required = { Baseball: ['yankees','mets','dodgers','red-sox','blue-jays','cubs'], Basketball: ['knicks','lakers','warriors','bulls','cavaliers','heat'], Football: ['giants','cowboys','eagles','patriots','chiefs','steelers'], Hockey: ['rangers','blackhawks','penguins','bruins','maple-leafs','canadiens'] };
-  for (const [sport, teams] of Object.entries(required)) assert.deepEqual(SPORTS_GROUPS.find(group => group.label === sport).themes, teams);
-  const ui = await source();
-  assert.match(ui, /role="group" aria-labelledby=\{`theme-category-\$\{category.id\}`\}/);
-  assert.match(ui, /querySelectorAll\(\s*'\[role="menuitemradio"\]'/);
-  const sports = (await Promise.all(['sports.css','sports-expansion.css','mets.css','sports-bespoke.css','yankees.css','sports-heritage.css'].map(file => readFile(path.join(root, 'src/themes', file), 'utf8')))).join('\n');
-  assert.doesNotMatch(sports, /data-theme="(?:dark|light|ocean|forest|sunset|terminal|christmas|halloween|valentine|st-patricks|independence|new-year)"/);
-  for (const team of THEME_CATEGORIES.find(({ id }) => id === 'sports').themes) {
-    const logo = await readFile(path.join(root, `src/assets/sports/${team}-logo.svg`), 'utf8');
-    assert.match(logo, /<svg/);
-    assert.doesNotMatch(logo, /<script|<foreignObject|(?:href|src)="https?:/i);
-    const backdrop = await readFile(path.join(root, `src/assets/sports/${team}-stadium-optimized.webp`));
-    assert.equal(backdrop.subarray(8, 12).toString(), 'WEBP');
-  }
-});
-
-test('sports card text meets AAA against the gradients and decorative stripes', async () => {
-  const css = (await Promise.all(['sports.css','sports-expansion.css','mets.css','sports-bespoke.css','yankees.css','sports-heritage.css'].map(file => readFile(path.join(root, 'src/themes', file), 'utf8')))).join('\n');
-  for (const team of Object.keys(SPORTS_CLUBS)) {
-    const declarations = [...css.matchAll(new RegExp(`:root\\[data-theme="${team}"\\]\\s*\\{([^}]*)\\}`, 'g'))].map(match => match[1]).join('\n');
-    const variable = name => [...declarations.matchAll(new RegExp(`--${name}:([^;]+);`, 'g'))].at(-1)[1];
-    const backgrounds = [...variable('club-card').matchAll(/#[a-f\d]{6}/gi)].map(([color]) => color);
-    const stripes = [...variable('club-pattern').matchAll(/#[a-f\d]{8}/gi)].map(([color]) => color);
-    const composite = (overlay, base) => {
-      const alpha = parseInt(overlay.slice(7, 9), 16) / 255;
-      const channels = [1, 3, 5].map(index => Math.round(parseInt(overlay.slice(index, index + 2), 16) * alpha + parseInt(base.slice(index, index + 2), 16) * (1 - alpha)));
-      return `#${channels.map(value => value.toString(16).padStart(2, '0')).join('')}`;
-    };
-    const surfaces = [...backgrounds, ...backgrounds.flatMap(base => stripes.map(stripe => composite(stripe, base)))];
-    for (const role of ['club-card-ink', 'club-card-muted']) {
-      const minimum = Math.min(...surfaces.map(background => contrastRatio(variable(role), background)));
-      assert.ok(minimum >= 7, `${team} ${role} card contrast ${minimum.toFixed(2)}:1`);
-    }
-  }
-});
+  'src/styles.css', 'src/dashboard-polish.css', 'src/mobile-overrides.css',
+  'src/themes/mobile.css', 'src/themes/darkhand.css',
+].map(file => readFile(path.join(root, file), 'utf8')))).join('\n');
 
 test('remove choices are in-app and pass Deluge the selected remove_data boolean', async () => {
   const ui = await source();
@@ -89,41 +32,6 @@ test('remove choices are in-app and pass Deluge the selected remove_data boolean
   assert.doesNotMatch(ui, /window\.(alert|confirm)\s*\(/);
 });
 
-test('themes have persistent palette declarations and a desktop/mobile menu', async () => {
-  const [ui, css] = await Promise.all([source(), themeStyles()]);
-  for (const [name] of THEMES.filter(([name]) => name !== 'dark')) {
-    assert.match(ui, new RegExp(`[\"']${name}[\"']`));
-    assert.match(css, new RegExp(`data-theme=\\"${name}\\"`));
-  }
-  assert.match(ui, /localStorage\.setItem\('deck-theme', theme\)/);
-  assert.match(ui, /function ThemeMenu/);
-  assert.match(ui, /Choose color theme; current theme/);
-  assert.doesNotMatch(ui, /className="theme-label"/);
-  assert.doesNotMatch(ui, /<ChevronDown size=\{13\}/);
-  assert.match(css, /@media \(max-width:760px\).*theme-popover/s);
-  assert.match(css, /data-theme="light".*--text:#071f2d/s);
-  assert.match(ui, /function Topbar\([^)]*onPreferences/);
-  assert.match(ui, /mobile-preferences/);
-  assert.match(ui, /aria-label="Open Deluge Preferences"/);
-  assert.match(ui, /<Topbar[\s\S]*onPreferences=\{openPreferences\}/);
-  assert.match(css, /\.mobile-preferences\{display:grid!important\}/);
-  assert.match(css, /\.icon-button,.row-menu,.add-tabs button,.nav-item,.theme-popover button,.avatar,.context-menu button,.drawer-tabs button,.clear-search,.remove-choice,.hash-button,.file-chips button,.search-note button,.view-controls button\{min-height:44px;min-width:44px\}/);
-});
-
-test('themes use distinct seasonal artwork and menus keep one aligned action rail', async () => {
-  const css = await readFile(path.join(root, 'src/styles.css'), 'utf8');
-  for (const asset of [
-    'christmas-night-observatory-optimized.webp',
-    'halloween-midnight-conservatory-optimized.webp',
-    'valentine-art-deco-salon-optimized.webp',
-    'st-patricks-botanical-conservatory-optimized.webp',
-    'independence-coastal-observatory-optimized.webp',
-    'new-year-rooftop-observatory-optimized.webp',
-  ]) assert.match(css, new RegExp(asset.replace('.', '\\.'), 's'));
-  assert.match(css, /\.preferences-content\s*\{[\s\S]*grid-template-columns:1fr!important/);
-  assert.doesNotMatch(css, /data-deluge-deck-native-window/); // native skin has one owner
-});
-
 test('Deluge Preferences is in-app first and browser popup APIs are absent from action paths', async () => {
   const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/styles.css'), 'utf8')]);
   assert.match(ui, /function PreferencesModal/);
@@ -135,7 +43,6 @@ test('Deluge Preferences is in-app first and browser popup APIs are absent from 
   assert.match(ui, /else preferences\.show\(\)/);
   const preferencesBlock = ui.slice(ui.indexOf('function PreferencesModal'), ui.indexOf('function DeckPreferences'));
   assert.doesNotMatch(preferencesBlock, /theme-grid|THEMES\.map/);
-  assert.match(preferencesBlock, /<kbd>T<\/kbd> next · <kbd>Shift\+T<\/kbd> previous/);
   assert.match(ui, /import '.\/native-deluge.css'/);
   assert.doesNotMatch(ui, /const openPreferences[^\n]*preferences\.show/);
   assert.doesNotMatch(ui, /window\.(alert|confirm|prompt)\s*\(/);
@@ -227,17 +134,6 @@ test('torrent table exposes current sort direction to assistive technology', asy
   assert.match(ui, /name: 'name'/);
   assert.match(ui, /queue: 'queue'/);
   assert.match(ui, /sort\.direction === 1 \? 'ascending' : 'descending'/);
-});
-
-test('theme menu supports arrow, Home, and End keyboard navigation', async () => {
-  const ui = await source();
-  const theme = ui.slice(ui.indexOf('function ThemeMenu'), ui.indexOf('function SearchField'));
-  assert.match(theme, /const navigateMenu = \(event\)/);
-  assert.match(theme, /ArrowDown/);
-  assert.match(theme, /ArrowUp/);
-  assert.match(theme, /event\.key === 'Home'/);
-  assert.match(theme, /event\.key === 'End'/);
-  assert.match(theme, /role="menuitemradio"/);
 });
 
 test('preferences restore focus to the opener when dismissed', async () => {
@@ -408,7 +304,6 @@ test('action shortcuts are modal-aware, busy-aware, and ignore interactive contr
   assert.match(ui, /input,textarea,select,button,a,\[contenteditable="true"\]/);
   assert.match(ui, /const panelOpen = Boolean\(addFiles \|\| detail \|\| menuTorrent\)/);
   assert.match(ui, /if \(event\.key === 'Escape'\) \{[\s\S]*setAddFiles\(null\);[\s\S]*setDetail\(null\);[\s\S]*setMenuTorrent\(null\)/);
-  assert.match(ui, /function ThemeMenu[\s\S]*closeOnEscape[\s\S]*event\.key === 'Escape'/);
   assert.match(ui, /onClick=\{\(\) => \{\s*openDetails\(menuTorrent\);\s*setMenuTorrent\(null\);\s*\}\}/);
   assert.match(ui, /useEffect\(\(\) => \{\s*const locked = busy \|\| Boolean\(error\);\s*deckModalState\.locked = locked/);
   const shortcutBlock = ui.slice(ui.indexOf('const keys ='), ui.indexOf('const act ='));
@@ -432,76 +327,9 @@ test('portrait layout uses compact controls and a horizontally scrollable torren
   assert.match(css, /\.table-shell th:last-child,\.table-shell td:last-child\{position:sticky;right:0/);
 });
 
-test('every theme meets AAA text contrast and accessible component contrast', async () => {
-  const css = await themeStyles();
-  assert.match(css, /\.add-button \{[^}]*color:var\(--accent-fg\)/);
-  assert.match(css, /\.primary-button \{[^}]*color:var\(--accent-fg\)/);
-  assert.match(css, /\.avatar \{[^}]*color:var\(--accent-fg\)[^}]*background:var\(--cyan\)/);
-  const pairs = themeAccentPairs(css);
-  assert.equal(pairs.length, THEMES.length);
-  for (const { theme, cyan, foreground } of pairs) {
-    assert.ok(cyan && foreground, `${theme} declares cyan and accent foreground`);
-    if (theme === 'darkhand') {
-      assert.ok(contrastRatio(cyan, foreground) >= 3, 'Darkhand reference accent meets component contrast');
-      continue;
-    }
-    assert.ok(contrastRatio(cyan, foreground) >= 7, `${theme} primary control contrast is at least 7:1`);
-  }
-
-  const palettes = themePalettes(css);
-  for (const palette of palettes) {
-    if (palette.theme === 'darkhand') {
-      // Reference palette preserves Darkhand's low-glare colors, not Deck's AAA variants.
-      assert.ok(contrastRatio(palette.text, palette.surface) >= 7);
-      assert.ok(contrastRatio(palette.muted, palette.surface) >= 4.5);
-      continue;
-    }
-    const surfaces = [palette.bg, palette.surface, palette.surface2, palette.surface3];
-    for (const [role, color] of Object.entries({ text: palette.text, muted: palette.muted, muted2: palette.muted2, cyan: palette.cyan, violet: palette.violet, amber: palette.amber, green: palette.green, danger: palette.danger })) {
-      assert.ok(color, `${palette.theme} declares ${role}`);
-      const minimum = Math.min(...surfaces.map((surface) => contrastRatio(color, surface)));
-      assert.ok(minimum >= 7, `${palette.theme} ${role} remains at least 7:1 on every theme surface (received ${minimum.toFixed(2)}:1)`);
-    }
-    assert.ok(contrastRatio(palette.lineStrong, palette.surface3) >= 3, `${palette.theme} strong control boundaries remain at least 3:1`);
-  }
-});
-
 test('Darkhand bulk controls sit above the fixed session status rail', async () => {
   const css = await readFile(path.join(root, 'src/themes/darkhand.css'), 'utf8');
   assert.match(css, /\.bulk-bar\s*\{\s*bottom:48px!important;\s*\}/);
-});
-
-test('Terminal theme positions stats at the bottom of the workspace below the table', async () => {
-  const css = await readFile(path.join(root, 'src/themes/terminal.css'), 'utf8');
-  assert.match(css, /:root\[data-theme="terminal"\]\s+\.workspace\s*\{\s*display:flex!important;\s*flex-direction:column!important;\s*\}/);
-  assert.match(css, /:root\[data-theme="terminal"\]\s+\.workspace>\.table-shell\s*\{\s*order:1!important;\s*flex:1 1 auto!important;/);
-  assert.match(css, /:root\[data-theme="terminal"\]\s+\.workspace>\.stats-grid\s*\{\s*order:2!important;/);
-  assert.match(css, /:root\[data-theme="terminal"\]\s+\.stat-card\s+span\s*\{\s*position:absolute;\s*top:-10px;\s*left:14px;/);
-});
-
-test('Halloween is a strict black, neutral, and orange palette without purple', async () => {
-  const css = await readFile(path.join(root, 'src/styles.css'), 'utf8');
-  const block = css.match(/:root\[data-theme="halloween"\]\s*\{([^}]*)\}/)?.[1] || '';
-  assert.match(block, /--bg:#000000/);
-  for (const [color] of block.matchAll(/#[a-f\d]{6}/gi)) {
-    const [red, green, blue] = color.match(/[a-f\d]{2}/gi).map((part) => Number.parseInt(part, 16));
-    assert.ok(red >= blue && green >= blue, `Halloween color ${color} stays neutral or in the orange family`);
-  }
-  assert.match(css, /\.theme-swatch\.halloween \{ background:linear-gradient\(135deg,#ff9d2e,#000000\); \}/);
-});
-
-test('theme stage and floating background emoji decorations stay removed', async () => {
-  const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/styles.css'), 'utf8')]);
-  assert.doesNotMatch(ui, /function ThemeAtmosphere/);
-  assert.doesNotMatch(ui, /className="theme-atmosphere"/);
-  assert.doesNotMatch(ui, /function ThemeStage/);
-  assert.doesNotMatch(ui, /className="theme-stage"/);
-  assert.doesNotMatch(ui, /className="signal-graphic"/);
-  assert.match(ui, /className="stat-spark" aria-hidden="true"/);
-  assert.doesNotMatch(css, /\.theme-atmosphere/);
-  assert.doesNotMatch(css, /\.theme-stage/);
-  assert.doesNotMatch(css, /\.signal-graphic/);
-  assert.match(css, /@media \(prefers-reduced-motion:reduce\)[\s\S]*\.stat-spark i/);
 });
 
 test('top bar exposes complete global daemon operations and account controls', async () => {
@@ -820,8 +648,8 @@ test('torrent table headers support horizontal resizing', async () => {
 
 test('torrent table persists resized column widths', async () => {
   const ui = await source();
-  assert.match(ui, /localStorage\.getItem\(('deck-column-widths'|tableStorageKey\(theme, 'widths'\))/);
-  assert.match(ui, /localStorage\.setItem\(('deck-column-widths'|tableStorageKey\(theme, 'widths'\)), JSON\.stringify\(columnWidths\)\)/);
+  assert.match(ui, /localStorage\.getItem\(tableStorageKey\('widths'\)\)/);
+  assert.match(ui, /localStorage\.setItem\(tableStorageKey\('widths'\), JSON\.stringify\(columnWidths\)\)/);
   assert.match(ui, /const normalizeColumnWidths = \(savedWidths(?:, clampWidth = clampColumnWidth)?\)/);
   assert.match(ui, /window\.addEventListener\('pointermove', updateManualResize\)/);
   assert.match(ui, /window\.addEventListener\('pointerup', finishManualResize\)/);
@@ -847,21 +675,21 @@ test('torrent table supports column visibility toggles', async () => {
 
 test('torrent table persists column visibility preferences', async () => {
   const ui = await source();
-  assert.match(ui, /localStorage\.getItem\(visibilityKey\)/);
-  assert.match(ui, /localStorage\.setItem\([\s\S]*: 'deck-column-visibility',[\s\S]*JSON\.stringify\(columnVisibility\)/);
+  assert.match(ui, /localStorage\.getItem\(tableStorageKey\('visibility'\)\)/);
+  assert.match(ui, /localStorage\.setItem\(tableStorageKey\('visibility'\), JSON\.stringify\(columnVisibility\)\)/);
 });
 
 test('torrent table keeps every content-sized column resizable and aligned', async () => {
   const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/dashboard-polish.css'), 'utf8')]);
   assert.match(ui, /const COLUMN_DEFAULTS_VERSION = '2026-10-requested-default-columns'/);
   assert.match(ui, /const TABLE_LAYOUT_VERSION = '2026-09-content-aware-columns'/);
-  assert.match(ui, /const DEFAULT_COLUMN_VISIBILITY = \{[\s\S]*added: false,[\s\S]*tracker: false,[\s\S]*queue: false/);
+  assert.match(ui, /const DEFAULT_COLUMN_VISIBILITY = \{[\s\S]*added: true,[\s\S]*tracker: false,[\s\S]*queue: false/);
   assert.match(ui, /const AUTO_COLUMN_FALLBACKS = \{[\s\S]*progress: 154/);
   assert.match(ui, /classList\.add\('column-measure-table'\)/);
   assert.match(ui, /style=\{\{ width: `\$\{resolvedColumnWidths\[key\]\}px` \}\}/);
   assert.match(ui, /data-column=\{key\}/);
-  assert.match(ui, /localStorage\.getItem\((?:\['terminal', 'darkhand'\]\.includes\(theme\) \? `deck-\$\{theme\}-table-layout-version` : )?'deck-table-layout-version'\)/);
-  assert.match(ui, /localStorage\.setItem\((?:\['terminal', 'darkhand'\]\.includes\(theme\) \? `deck-\$\{theme\}-table-layout-version` : )?'deck-table-layout-version', TABLE_LAYOUT_VERSION\)/);
+  assert.match(ui, /localStorage\.getItem\(TABLE_LAYOUT_VERSION_KEY\)/);
+  assert.match(ui, /localStorage\.setItem\(TABLE_LAYOUT_VERSION_KEY, TABLE_LAYOUT_VERSION\)/);
   assert.match(ui, /'name',[\s\S]*'state',[\s\S]*'size',[\s\S]*'progress',[\s\S]*'download',[\s\S]*'upload',[\s\S]*'eta',[\s\S]*'ratio',[\s\S]*'seeds',[\s\S]*'peers',[\s\S]*'seedingTime'/);
   assert.match(ui, /seedingTime: true/);
   assert.match(ui, /hasCurrentColumnDefaults/);
@@ -982,13 +810,8 @@ test('dashboard exposes the dream-loop telemetry hierarchy', async () => {
   assert.match(ui, /Available free space on the Deluge server/);
   assert.match(ui, /formatBytes\(stats\.free_space\)/);
   assert.match(ui, /className="status-free-space"[\s\S]*Live sync/);
-  assert.match(ui, /Current payload/);
-  assert.match(ui, /telemetryHistory/);
-  assert.match(ui, /\}, \[stats, torrents\.length\]\);/);
   assert.match(ui, /countTorrentStates/);
   assert.match(ui, /counts=\{torrentCounts\}/);
-  assert.match(ui, /<polyline points=\{points\}/);
-  assert.match(polish, /\.stats-grid \.stat-card>\.stat-spark \{ display:block!important/);
   assert.match(polish, /\.deck-status-rail/);
   assert.match(polish, /\.deck-status-rail \.status-free-space/);
   assert.match(polish, /\.external-ip \{ display:none; \}/);
@@ -1019,7 +842,6 @@ test('every Deck overlay supports Escape and outside-pointer dismissal', async (
     const end = ui.indexOf('\nfunction ', start + 1);
     assert.match(ui.slice(start, end < 0 ? undefined : end), /useDialogDismiss\(onClose, (modalRef|drawerRef|dialogRef)(?:, Boolean\(busy\)|, false, !inline)?\)/, `${name} should use shared dismissal`);
   }
-  assert.match(ui, /function ThemeMenu[\s\S]*usePopoverDismiss\(open, setOpen, menuRef\)/);
   assert.match(ui, /function ColumnChooser[\s\S]*useDialogDismiss\(onClose, dialogRef\)/);
   assert.match(ui, /closest\('\.context-menu, \.row-menu'\)/);
   const sidebar = ui.slice(ui.indexOf('function Sidebar'), ui.indexOf('const signalPopover'));
@@ -1035,4 +857,20 @@ test('hosted bridge leaves Deck viewport overlays out of legacy window detection
   const bridge = await readFile(path.join(root, 'plugin/deluge_deck/data/deluge-deck-plugin.js'), 'utf8');
   assert.match(bridge, /if \(node\.closest\?\.\(`#\$\{window\.__DELUGE_DECK_ROOT_ID__\},#\$\{window\.__DELUGE_DECK_OVERLAY_ROOT_ID__\}`\)\) return;/);
   assert.match(bridge, /!candidate\.closest\?\.\(`#\$\{window\.__DELUGE_DECK_OVERLAY_ROOT_ID__\}`\)/);
+});
+
+test('library defaults to newest-added first and filters by tracker', async () => {
+  const ui = await source();
+  assert.match(ui, /const DEFAULT_SORT = Object\.freeze\(\{ key: 'time_added', direction: -1 \}\)/);
+  assert.match(ui, /useState\(DEFAULT_SORT\)/);
+  assert.match(ui, /<option value="time_added">Date added<\/option>/);
+  assert.match(ui, /trackerFilter === 'all' \|\| trackerKey\(torrent\) === trackerFilter/);
+  assert.match(ui, /<TrackerChips trackers=\{trackers\}/);
+  assert.match(ui, /className="tracker-nav"/);
+});
+
+test('add torrent dialog prefills the daemon default download folder', async () => {
+  const ui = await source();
+  assert.match(ui, /rpc\('core\.get_config'\)[\s\S]*config\?\.download_location[\s\S]*!pathEdited\.current\) setPath\(location\)/);
+  assert.match(ui, /pathEdited\.current = true; setPath\(event\.target\.value\)/);
 });

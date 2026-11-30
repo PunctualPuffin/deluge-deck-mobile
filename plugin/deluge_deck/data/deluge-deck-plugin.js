@@ -19,9 +19,34 @@ const viewport = document.querySelector('meta[name="viewport"]') || document.cre
 viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
 if (!viewport.parentNode) document.head.appendChild(viewport);
+// Home-screen / standalone app support. Deluge Web's own page declares a
+// light-blue theme colour and Deluge's icons; Deck replaces them so the
+// browser chrome, status bar and launch screen match the dark app surface.
+const deckResource = (file) => new URL(`deluge-deck-resources/${file}`, document.baseURI).href;
+const ensureMeta = (name, content) => {
+  let meta = document.head.querySelector(`meta[name="${name}"]`);
+  if (!meta) { meta = document.createElement('meta'); meta.name = name; document.head.appendChild(meta); }
+  meta.content = content;
+};
+const ensureLink = (rel, href) => {
+  let link = document.head.querySelector(`link[rel="${rel}"]`);
+  if (!link) { link = document.createElement('link'); link.rel = rel; document.head.appendChild(link); }
+  link.href = href;
+};
+ensureMeta('theme-color', '#0d1014');
+ensureMeta('msapplication-TileColor', '#0d1014');
+ensureMeta('color-scheme', 'dark');
+ensureMeta('mobile-web-app-capable', 'yes');
+ensureMeta('apple-mobile-web-app-capable', 'yes');
+ensureMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+ensureMeta('apple-mobile-web-app-title', 'Deluge');
+document.head.querySelectorAll('link[rel="apple-touch-icon-precomposed"]').forEach((link) => link.remove());
+ensureLink('apple-touch-icon', deckResource('pwa/apple-touch-icon.png'));
+ensureLink('manifest', deckResource('pwa/manifest.json'));
+document.title = 'Deluge';
 const earlyStyle = document.createElement('style');
 earlyStyle.dataset.delugeDeck = 'preauth';
-earlyStyle.textContent = 'html.deluge-deck-hosted #mainPanel,html.deluge-deck-hosted [data-deluge-deck-legacy="true"],html.deluge-deck-hosted [data-deluge-deck-stock-login="true"],html.deluge-deck-hosted [data-deluge-deck-stock-login-shadow="true"],html.deluge-deck-hosted [data-deluge-deck-stock-connection="true"],html.deluge-deck-hosted .x-window:has(.x-deluge-connect-window-icon),html.deluge-deck-hosted [class*="x-deluge-connect-window" i],html.deluge-deck-hosted [id*="connection-manager" i],html.deluge-deck-hosted [id*="connectionmanager" i] { display:none !important; visibility:hidden !important; } html.deluge-deck-hosted #deluge-deck-root { position:fixed !important; inset:0 !important; width:100vw !important; height:100vh !important; overflow:auto !important; }';
+earlyStyle.textContent = 'html.deluge-deck-hosted #mainPanel,html.deluge-deck-hosted [data-deluge-deck-legacy="true"],html.deluge-deck-hosted [data-deluge-deck-stock-login="true"],html.deluge-deck-hosted [data-deluge-deck-stock-login-shadow="true"],html.deluge-deck-hosted [data-deluge-deck-stock-connection="true"],html.deluge-deck-hosted .x-window:has(.x-deluge-connect-window-icon),html.deluge-deck-hosted [class*="x-deluge-connect-window" i],html.deluge-deck-hosted [id*="connection-manager" i],html.deluge-deck-hosted [id*="connectionmanager" i] { display:none !important; visibility:hidden !important; } html.deluge-deck-hosted, html.deluge-deck-hosted body { background:#0d1014 !important; overscroll-behavior:none !important; } html.deluge-deck-hosted #deluge-deck-root { position:fixed !important; inset:0 !important; width:auto !important; height:auto !important; overflow:auto !important; overscroll-behavior:none !important; background:#0d1014 !important; }';
 (document.head || document.documentElement).appendChild(earlyStyle);
 
 const windowSelector = '.x-window,[role="dialog"]';

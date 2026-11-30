@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rowOffsets, rowAt, windowSlots } from '../src/app/window-range.js';
-import { partitionThemes, combineThemeRules, cssRules } from '../scripts/theme-packs.mjs';
 
 test('windowing retains total geometry and a focused row without rendering skipped rows', () => {
   const items = Array.from({ length: 5000 }, (_, i) => ({ hash: String(i) }));
@@ -24,21 +23,3 @@ test('variable mobile heights and shortened feeds preserve valid ranges and stri
   assert.equal(slots[0].parity, 0);
 });
 
-test('theme splitting retains cascade order across media rules, grouped selectors and negation', () => {
-  const css = ':root{--color:black}@media(min-width:1px){:root[data-theme=dark]{--color:white}.shared{color:var(--color)}:root:is([data-theme=dark],[data-theme=light]) .x{border:0}}:root[data-theme=light]{--color:red}:root:not([data-theme=dark]) .y{opacity:.5}.theme-preview.dark{background:url("thumb.webp")}';
-  const { shared, packs, gallery } = partitionThemes(css, ['dark', 'light']);
-  const dark = combineThemeRules(shared, packs.dark);
-  assert.ok(dark.indexOf('--color:white') < dark.indexOf('.shared'));
-  assert.ok(!dark.includes('--color:red'));
-  assert.ok(dark.includes(':root:not([data-theme=dark])'));
-  assert.equal(gallery.length, 1);
-  assert.ok(!dark.includes('thumb.webp'));
-});
-
-test('CSS splitting respects quoted braces, URLs, comments and nested conditions', () => {
-  const css = '.x{content:"}";background:url("data:image/svg+xml,{x}")}@supports(display:grid){@media(min-width:1px){.y{content:";{"}}}';
-  assert.equal(cssRules(css).length, 2);
-  const split = partitionThemes(css, ['dark']);
-  assert.ok(combineThemeRules(split.shared).includes('@supports(display:grid){@media(min-width:1px){.y'));
-  assert.throws(() => cssRules('.x{color:red'), /Unbalanced/);
-});

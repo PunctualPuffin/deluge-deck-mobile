@@ -32,31 +32,31 @@ const findAsset = (suffix) => {
   return path.join(builtAssets, file);
 };
 const cssAsset = findAsset('.css');
-// Theme resources are registered as a static directory, not executable startup
-// scripts. Keep artwork and fonts as individual cached files in the egg.
+// Static resources (fonts, PWA icons and manifest) are registered as a static
+// directory, not executable startup scripts. Keep them as individual cached files.
 const resources = path.join(dataDir, 'resources');
 rmSync(resources, { recursive: true, force: true });
 mkdirSync(resources, { recursive: true });
-copyFileSync(path.join(root, 'dist', 'deck-themes.json'), path.join(resources, 'manifest.json'));
-cpSync(path.join(root, 'dist', 'themes'), path.join(resources, 'themes'), { recursive: true });
 mkdirSync(path.join(resources, 'assets'), { recursive: true });
 for (const name of builtAssetNames) {
   if (!name.endsWith('.js') && !name.endsWith('.css')) copyFileSync(path.join(builtAssets, name), path.join(resources, 'assets', name));
 }
+// Home-screen manifest and icons (from public/pwa) are served next to the
+// fonts so the injected <link rel="manifest"> resolves under Deluge Web.
+cpSync(path.join(root, 'dist', 'pwa'), path.join(resources, 'pwa'), { recursive: true });
 // Deluge loads plugin resources as classic scripts. Keep Vite's minified
 // bindings private so they cannot replace names provided by the native WebUI.
 const hostedApp = `(() => {\n${readFileSync(findAsset('.js'), 'utf8')}\n})();\n`;
 new Script(hostedApp, { filename: 'Deluge Deck WebUI bundle' });
 writeFileSync(path.join(dataDir, `deluge-deck-${version}.js`), hostedApp);
 // Retain the optional CSS filename for older hosts without duplicating rules.
-writeFileSync(path.join(dataDir, `deluge-deck-${version}.css`), '/* Shared styles and on-demand themes are supplied by the versioned style loader. */\n');
+writeFileSync(path.join(dataDir, `deluge-deck-${version}.css`), '/* Styles are supplied by the versioned style loader. */\n');
 const css = readFileSync(cssAsset, 'utf8');
-// Deluge can execute a registered resource again after Deck has mounted.
-// Keep the assembled theme stylesheet; a second shared-only sheet would
-// override its layout rules and visibly revert Terminal to the generic UI.
+// Deluge can execute a registered resource again after Deck has mounted, so
+// the loader only ever installs one stylesheet.
 writeFileSync(
   path.join(dataDir, `deluge-deck-${version}-style.js`),
-  `(() => { if (!document.documentElement.classList.contains('deluge-deck-ready')) document.documentElement.classList.add('deluge-deck-loading'); window.__DELUGE_DECK_THEME_MANIFEST_URL__ = new URL('deluge-deck-resources/manifest.json', document.baseURI).href; if (document.querySelector('style[data-deluge-deck="true"]')) return; const style = document.createElement('style'); style.dataset.delugeDeck = 'true'; style.textContent = ${JSON.stringify(css)}.replaceAll('/assets/', new URL('deluge-deck-resources/assets/', document.baseURI).href); document.head.appendChild(style); })();\n`,
+  `(() => { document.documentElement.dataset.theme = 'darkhand'; if (!document.documentElement.classList.contains('deluge-deck-ready')) document.documentElement.classList.add('deluge-deck-loading'); if (document.querySelector('style[data-deluge-deck="true"]')) return; const style = document.createElement('style'); style.dataset.delugeDeck = 'true'; style.textContent = ${JSON.stringify(css)}.replaceAll('/assets/', new URL('deluge-deck-resources/assets/', document.baseURI).href); document.head.appendChild(style); })();\n`,
 );
 copyFileSync(path.join(dataDir, 'deluge-deck-plugin.js'), path.join(dataDir, `deluge-deck-${version}-plugin.js`));
 rmSync(path.join(pluginRoot, 'build'), { recursive: true, force: true });
@@ -68,7 +68,7 @@ if (result.status !== 0) process.exit(result.status || 1);
 const eggs = readdirSync(path.join(pluginRoot, 'dist')).filter((file) => /^DelugeDeck-.*\.egg$/.test(file));
 if (eggs.length !== 1 || !eggs[0].startsWith(`DelugeDeck-${version}-`)) throw new Error(`Expected exactly one DelugeDeck-${version} egg; found: ${eggs.join(', ') || 'none'}`);
 const egg = path.join(pluginRoot, 'dist', eggs[0]);
-const inspect = spawnSync(python, ['-c', "import os, zipfile; z=zipfile.ZipFile(os.environ['EGG']); n=set(z.namelist()); required={'deluge_deck/core.py','deluge_deck/gtk3ui.py','deluge_deck/webui.py','deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'-style.js','deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'-plugin.js','deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'.js','deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'.css'}; missing=required-n; assert not missing, missing; assert z.testzip() is None; [compile(z.read(name), name, 'exec') for name in n if name.endswith('.py')]; css_name='deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'.css'; style_name='deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'-style.js'; assert z.getinfo(css_name).file_size < 500, 'Optional CSS duplicates the style payload'; assert 'deluge_deck/data/resources/manifest.json' in n; assert any(x.startswith('deluge_deck/data/resources/themes/') for x in n); assert any(x.startswith('deluge_deck/data/resources/assets/') for x in n); assert not any(x in n for x in ('deluge_deck/data/deluge-deck-style.js','deluge_deck/data/deluge-deck.css')); meta=[x for x in n if x.endswith('EGG-INFO/PKG-INFO')][0]; info=z.read(meta).decode(); assert 'Version: '+os.environ['VERSION'] in info; entries=z.read([x for x in n if x.endswith('EGG-INFO/entry_points.txt')][0]).decode(); assert 'deluge.plugin.core' in entries and 'deluge.plugin.gtk3ui' in entries and 'deluge.plugin.web' in entries"], { env: { ...process.env, EGG: egg, VERSION: version }, stdio: 'inherit' });
+const inspect = spawnSync(python, ['-c', "import os, zipfile; z=zipfile.ZipFile(os.environ['EGG']); n=set(z.namelist()); required={'deluge_deck/core.py','deluge_deck/gtk3ui.py','deluge_deck/webui.py','deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'-style.js','deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'-plugin.js','deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'.js','deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'.css'}; missing=required-n; assert not missing, missing; assert z.testzip() is None; [compile(z.read(name), name, 'exec') for name in n if name.endswith('.py')]; css_name='deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'.css'; style_name='deluge_deck/data/deluge-deck-'+os.environ['VERSION']+'-style.js'; assert z.getinfo(css_name).file_size < 500, 'Optional CSS duplicates the style payload'; assert any(x.startswith('deluge_deck/data/resources/assets/') for x in n); assert 'deluge_deck/data/resources/pwa/manifest.json' in n and 'deluge_deck/data/resources/pwa/icon-512.png' in n; assert not any(x in n for x in ('deluge_deck/data/deluge-deck-style.js','deluge_deck/data/deluge-deck.css')); meta=[x for x in n if x.endswith('EGG-INFO/PKG-INFO')][0]; info=z.read(meta).decode(); assert 'Version: '+os.environ['VERSION'] in info; entries=z.read([x for x in n if x.endswith('EGG-INFO/entry_points.txt')][0]).decode(); assert 'deluge.plugin.core' in entries and 'deluge.plugin.gtk3ui' in entries and 'deluge.plugin.web' in entries"], { env: { ...process.env, EGG: egg, VERSION: version }, stdio: 'inherit' });
 if (inspect.error) throw inspect.error;
 if (inspect.status !== 0) process.exit(inspect.status || 1);
 const checksum = createHash('sha256').update(readFileSync(egg)).digest('hex');

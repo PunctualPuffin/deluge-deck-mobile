@@ -29,7 +29,6 @@ import {
   Menu,
   MoreHorizontal,
   Network,
-  Palette,
   Pause,
   Pencil,
   Play,
@@ -57,7 +56,6 @@ import {
   normalizeTorrentFiles,
 } from '../server/hosted-contracts.mjs';
 import { useWindowedRows } from './app/useWindowedRows.js';
-import { prepareTheme, activateTheme, loadThemeGallery } from './app/theme-loader.js';
 import { mapTorrents } from './app/torrent-model.js';
 import { api, pluginMode, rpc } from './app/api.js';
 import { decodeTorrentMetadata } from './app/torrent-metadata.js';
@@ -66,57 +64,22 @@ import { proxyFormValues, proxyConfig } from './app/preferences.js';
 import { saveDaemonConfig, assertRemovalResult, torrentOptionConfig, assertTorrentAdded, torrentBatchResult } from './app/action-results.js';
 import { storage as localStorage } from './app/storage.js';
 import { APP_VERSION } from './app/version.js';
-import { REFRESH_OPTIONS, THEMES, THEME_CATEGORIES, THEME_ORDER } from './app/themes.js';
-import { SportsIdentity, SportsMasthead } from './app/SportsIdentity.jsx';
-import { PaperRuling } from './app/PaperMasthead.jsx';
-import { SportsStatIcon } from './app/SportsStatIcon.jsx';
-import { MatrixCodeProgress, MatrixIdentity, MatrixMasthead, MatrixStatIcon } from './app/MatrixTheme.jsx';
-import { CORE_THEMES, CoreIdentity, CoreMasthead, CoreProgress, CoreStatIcon } from './app/CoreThemes.jsx';
-import { MidnightObservationStrip } from './app/MidnightTheme.jsx';
-import { SunsetTicketStrip } from './app/SunsetMasthead.jsx';
-import { USAFlagProgress, USAIdentity, USAMasthead } from './app/IndependenceTheme.jsx';
-import { ForestIdentity, ForestProgress, ForestStatIcon } from './app/ForestTheme.jsx';
-import { terminalColumnWidths, terminalColumnLabels, tableStorageKey } from './app/terminal-theme.js';
+import { REFRESH_OPTIONS } from './app/refresh-options.js';
 import { TorrentNetworkDetails } from './app/TorrentNetworkDetails.jsx';
 import { DarkhandOverview, DarkhandSwitches, DarkhandDetails } from './app/Darkhand.jsx';
-import { ThemeDetail } from './app/ThemeDetail.jsx';
 import './styles.css';
-import './theme-gallery.css';
 import './dashboard-polish.css';
 import './mobile-overrides.css';
 import './native-deluge.css';
-import './themes/valentine.css';
-import './themes/halloween.css';
-import './themes/christmas.css';
-import './themes/new-year.css';
-import './themes/independence.css';
-import './themes/core.css';
-import './themes/tablet.css';
 import './themes/mobile.css';
 import './themes/signatures.css';
 import './themes/sidebar.css';
 import './themes/sizing.css';
-// Terminal owns its geometry as well as its palette; load after shared sizing.
-import './themes/terminal.css';
-import './themes/matrix.css';
-// Independence owns its reference styling without changing shared geometry.
-import './themes/independence-reference.css';
-import './themes/sports-expansion.css';
-import './themes/sports.css';
 import './themes/darkhand.css';
-import './themes/mets.css';
-import './themes/sports-bespoke.css';
-import './themes/yankees.css';
-import './themes/sports-heritage.css';
-import './themes/core-refined.css';
-import './themes/forest.css';
-import './themes/paper-folio.css';
-import './themes/ocean-expedition.css';
-import './themes/sunset-horizon.css';
-import './themes/midnight-observatory.css';
 import './windowed-list.css';
 import './menu-layout.css';
 import './fit-columns.css';
+import './mobile-first.css';
 import { createPoller } from '../server/polling.mjs';
 
 const VERSION = APP_VERSION;
@@ -131,6 +94,20 @@ const countTorrentStates = (torrents) => torrents.reduce((counts, torrent) => {
   if (torrent.state === 'Downloading' || torrent.state === 'Seeding') counts.active += 1;
   return counts;
 }, { all: 0, active: 0, downloading: 0, seeding: 0, paused: 0 });
+// Torrents without a tracker (DHT/web seeds only) are grouped under this key.
+const NO_TRACKER = '(none)';
+const trackerKey = (torrent) => torrent.tracker_host || NO_TRACKER;
+const countTrackers = (torrents) => {
+  const counts = new Map();
+  for (const torrent of torrents) {
+    const key = trackerKey(torrent);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return [...counts.entries()].sort((left, right) =>
+    (left[0] === NO_TRACKER) - (right[0] === NO_TRACKER) || right[1] - left[1] || left[0].localeCompare(right[0]));
+};
+const torrentsTotal = (trackers) => trackers.reduce((sum, [, count]) => sum + count, 0);
+const trackerLabel = (host) => (host === NO_TRACKER ? 'No tracker' : host);
 const shortHash = (hash = '') => `${hash.slice(0, 7)}…${hash.slice(-5)}`;
 const rate = (value = 0) => (value ? `${formatBytes(value)}/s` : '0');
 const eta = (value = 0) => {
@@ -288,14 +265,36 @@ const icons = {
 const deckModalState = { locked: false };
 const modalStack = [];
 
+function DelugeDrop({ size = 28 }) {
+  return (
+    <svg width={size} height={Math.round(size * 32 / 28)} viewBox="0 0 28 32" aria-hidden="true">
+      <path d="M14 2C12 8 3 15 3 22a11 11 0 0 0 22 0C25 15 16 8 14 2Z" fill="#094491" stroke="#4c90e8" strokeWidth="2" />
+      <path d="M14 13c-3 3-6 6-6 10a6 6 0 0 0 12 0c0-3-3-5-6-5-3 0-5 2-4 5 1 3 5 3 6 0" fill="none" stroke="#4c90e8" strokeWidth="2" />
+    </svg>
+  );
+}
+function TrackerChips({ trackers, value, onChange }) {
+  if (trackers.length < 2 && value === 'all') return null;
+  const items = value !== 'all' && !trackers.some(([host]) => host === value) ? [...trackers, [value, 0]] : trackers;
+  return (
+    <nav className="tracker-chips" aria-label="Filter by tracker">
+      <button aria-pressed={value === 'all'} onClick={() => onChange('all')}>
+        <Network size={13} /><span>All trackers</span>
+      </button>
+      {items.map(([host, count]) => (
+        <button key={host} aria-pressed={value === host} onClick={() => onChange(value === host ? 'all' : host)} title={trackerLabel(host)}>
+          {host === NO_TRACKER ? <WifiOff size={13} /> : <TrackerFavicon host={host} />}
+          <span>{trackerLabel(host)}</span>
+          <b>{count}</b>
+        </button>
+      ))}
+    </nav>
+  );
+}
 function Brand() {
   return (
     <div className="brand">
-      <div className="brand-mark">
-        <span />
-        <span />
-        <span />
-      </div>
+      <DelugeDrop size={30} />
       <div>
         <strong>Deluge</strong>
         <small>control center</small>
@@ -386,9 +385,11 @@ function Login({ onConnect, mode, delugeUrl, sessionMessage = '' }) {
   );
 }
 function Sidebar({
-  theme,
   filter,
   setFilter,
+  trackers = [],
+  trackerFilter = 'all',
+  setTrackerFilter,
   counts,
   stats,
   onAdd,
@@ -408,12 +409,7 @@ function Sidebar({
       <aside
         className={`sidebar ${collapsed ? 'collapsed' : ''}`}
       >
-        <SportsIdentity theme={theme} />
-        {theme === 'forest' ? <ForestIdentity /> : <CoreIdentity theme={theme} />}
-        {theme === 'darkhand' && <div className="dh-brand"><svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true"><path d="M14 2C12 8 3 15 3 22a11 11 0 0 0 22 0C25 15 16 8 14 2Z" fill="#094491" stroke="#4c90e8" strokeWidth="2" /><path d="M14 13c-3 3-6 6-6 10a6 6 0 0 0 12 0c0-3-3-5-6-5-3 0-5 2-4 5 1 3 5 3 6 0" fill="none" stroke="#4c90e8" strokeWidth="2" /></svg><span>DELUGE</span></div>}
-        {theme === 'terminal' && <pre className="terminal-cli-logo" role="img" aria-label="CLI">{'  CCC  L      III\n C     L       I\n C     L       I\n C     L       I\n  CCC  LLLLL  III'}</pre>}
-        {theme === 'matrix' && <MatrixIdentity />}
-        {theme === 'independence' && <USAIdentity />}
+        <div className="dh-brand"><DelugeDrop /><span>DELUGE</span></div>
         <div className="sidebar-command-row">
           <button className="add-button" onClick={onAdd} aria-label="Add torrent" title="Add torrent">
             <Plus size={18} />
@@ -437,6 +433,25 @@ function Sidebar({
             </button>
           ))}
         </nav>
+        {trackers.length > 0 && (
+          <nav className="tracker-nav" aria-label="Tracker filters">
+            <div className="nav-label">Trackers</div>
+            {[['all', torrentsTotal(trackers)], ...trackers].map(([host, count]) => (
+              <button
+                key={host}
+                className={`nav-item ${trackerFilter === host ? 'active' : ''}`}
+                onClick={() => setTrackerFilter(trackerFilter === host && host !== 'all' ? 'all' : host)}
+                aria-label={`${host === 'all' ? 'All trackers' : trackerLabel(host)}, ${count} torrents`}
+                aria-pressed={trackerFilter === host}
+                title={host === 'all' ? 'All trackers' : trackerLabel(host)}
+              >
+                {host === 'all' ? <Network size={15} /> : host === NO_TRACKER ? <WifiOff size={15} /> : <TrackerFavicon host={host} />}
+                <span>{host === 'all' ? 'All trackers' : trackerLabel(host)}</span>
+                <b>{count}</b>
+              </button>
+            ))}
+          </nav>
+        )}
         <div className="sidebar-spacer" />
         <div className="sidebar-bottom">
           <button className="nav-item" onClick={onPreferences} aria-label="Preferences" title="Preferences">
@@ -467,113 +482,6 @@ const signalPopover = (name) =>
   window.dispatchEvent(
     new CustomEvent('deluge-deck:close-popovers', { detail: name }),
   );
-function ThemeMenu({ theme, setTheme }) {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef(null);
-  const selected = THEMES.find(([key]) => key === theme) || THEMES[0];
-  usePopoverDismiss(open, setOpen, menuRef);
-  const restoreTriggerFocus = () => menuRef.current?.querySelector('.theme-trigger')?.focus();
-  useEffect(() => {
-    if (!open) return undefined;
-    menuRef.current?.querySelector('[aria-checked="true"]')?.focus();
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') {
-        setOpen(false);
-        restoreTriggerFocus();
-      }
-    };
-    // Restore focus before the shared document-level dismissal unmounts the menu.
-    window.addEventListener('keydown', closeOnEscape, true);
-    return () => window.removeEventListener('keydown', closeOnEscape, true);
-  }, [open]);
-  useEffect(() => {
-    const close = (event) => {
-      if (event.detail !== 'theme') setOpen(false);
-    };
-    window.addEventListener('deluge-deck:close-popovers', close);
-    return () =>
-      window.removeEventListener('deluge-deck:close-popovers', close);
-  }, []);
-  useEffect(() => {
-    if (open) loadThemeGallery().catch(error => window.dispatchEvent(new CustomEvent('deck-theme-load-error', { detail: error.message })));
-  }, [open]);
-  const navigateMenu = (event) => {
-    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const items = [
-      ...menuRef.current.querySelectorAll(
-        '[role="menuitemradio"]',
-      ),
-    ];
-    const current = items.indexOf(event.currentTarget);
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? items.length - 1
-          : (current + (['ArrowDown', 'ArrowRight'].includes(event.key) ? 1 : -1) + items.length) %
-            items.length;
-    items[next]?.focus();
-  };
-  return (
-    <div className="theme-menu" ref={menuRef}>
-      <button
-        className="icon-button theme-trigger"
-        onClick={() => {
-          signalPopover('theme');
-          setOpen((value) => !value);
-        }}
-        aria-label={`Choose color theme; current theme ${selected[1]}`}
-        title={`Theme: ${selected[1]}`}
-        aria-expanded={open}
-        aria-haspopup="menu"
-      >
-        <Palette size={17} />
-        <span className="theme-name">{selected[1]}</span>
-      </button>
-      {open && (
-        <div className="theme-popover" role="menu" aria-label="Color themes">
-          <div className="theme-gallery-heading" role="presentation">
-            <span>MAKE IT YOURS</span>
-            <strong>A different atmosphere.</strong>
-            <p>{THEMES.length} palettes. One familiar workspace.</p>
-          </div>
-          {THEME_CATEGORIES.map((category) => (
-            <div key={category.id} className="theme-category" role="group" aria-labelledby={`theme-category-${category.id}`}>
-              <div className="theme-category-heading" id={`theme-category-${category.id}`}>
-                <strong>{category.label}</strong><span aria-hidden="true">{category.themes.length}</span>
-              </div>
-              {(category.groups || [{ id: category.id, themes: category.themes }]).map((group) => (
-                <div key={group.id} className="theme-subcategory" role={category.groups ? 'group' : undefined} aria-labelledby={category.groups ? `theme-sport-${group.id}` : undefined}>
-                  {category.groups && <div className="theme-sport-heading" id={`theme-sport-${group.id}`}><strong>{group.label}</strong><span aria-hidden="true">{group.themes.length}</span></div>}
-                  {group.themes.map((id) => THEMES.find(([key]) => key === id)).map(([key, label, description]) => (
-                    <button
-                      key={key}
-                      className={`theme-gallery-option ${theme === key ? 'active' : ''}`}
-                      onKeyDown={navigateMenu}
-                      onClick={() => {
-                        setTheme(key);
-                        setOpen(false);
-                        restoreTriggerFocus();
-                      }}
-                      role="menuitemradio"
-                      aria-checked={theme === key}
-                      aria-label={`${label}: ${description}`}
-                    >
-                      <span className={`theme-preview ${key}`} aria-hidden="true" />
-                      <span className="theme-gallery-caption"><strong>{label}</strong><small>{description}</small></span>
-                      {theme === key && <Check size={14} />}
-                    </button>
-                  ))}
-                </div>
-              ))}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 function SearchField({ search, setSearch, placeholder = 'Search torrents…' }) {
   return (
     <div className="search-wrap">
@@ -1362,8 +1270,6 @@ function Topbar({
   onTorrentAction,
   onFeedback,
   onError,
-  theme,
-  setTheme,
   session,
   disconnect,
   onPreferences,
@@ -1378,13 +1284,13 @@ function Topbar({
     <>
       <header className="topbar">
         <div className="mobile-brand">
-          {theme === 'forest' ? <ForestIdentity compact /> : theme === 'matrix' ? <MatrixIdentity /> : theme === 'independence' ? <USAIdentity /> : <SportsIdentity theme={theme} compact fallback={<CoreIdentity theme={theme} compact fallback={<Brand />} />} />}
+          <DelugeDrop size={22} />
         </div>
         <div className="topbar-heading">
-          <h1>{{ dark: 'Midnight', sunset: 'Deluge Deck' }[theme] || 'Deluge'}</h1>
+          <h1>Deluge</h1>
         </div>
-        {layoutControls}
-        {(theme === 'darkhand' || ((theme === 'terminal' || theme === 'matrix' || theme === 'independence' || CORE_THEMES[theme]) && !mobile)) && <SearchField search={search} setSearch={setSearch} placeholder={['matrix', 'independence'].includes(theme) || CORE_THEMES[theme] ? 'Search torrents…' : undefined} />}
+        {!mobile && layoutControls}
+        {!mobile && <SearchField search={search} setSearch={setSearch} />}
         <div className="top-actions">
           <GlobalControls
             stats={stats}
@@ -1397,7 +1303,6 @@ function Topbar({
             onRefresh={onRefresh}
             onOpenConnections={() => setConnectionsOpen(true)}
           />
-          <ThemeMenu theme={theme} setTheme={setTheme} />
           <button
             className="icon-button mobile-preferences"
             onClick={onPreferences}
@@ -1429,70 +1334,17 @@ function Topbar({
     </>
   );
 }
-function Progress({ value = 0, state, theme }) {
+function Progress({ value = 0, state }) {
   const progress = Math.max(0, Math.min(100, value));
-  const potionId = useId();
   return (
     <div className="progress-wrap">
-      <div className="progress-track" {...(theme === 'matrix' || CORE_THEMES[theme] ? { role:'progressbar', 'aria-label':'Transfer progress', 'aria-valuemin':0, 'aria-valuemax':100, 'aria-valuenow':progress } : {})}>
+      <div className="progress-track" role="progressbar" aria-label="Transfer progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
         <div
           className={`progress-bar ${stateKey(state)}${progress >= 99.95 ? ' complete' : ''}`}
           style={{
             width: `${progress}%`,
           }}
         />
-        {theme === 'forest' && <ForestProgress progress={progress} state={stateKey(state)} id={`${potionId}-forest`} />}
-        {theme === 'independence' && <USAFlagProgress progress={progress} id={`${potionId}-usa`} />}
-        {theme === 'matrix' && <MatrixCodeProgress progress={progress} state={stateKey(state)} id={`${potionId}-matrix`} />}
-        {theme !== 'forest' && CORE_THEMES[theme] && <CoreProgress theme={theme} progress={progress} state={stateKey(state)} id={`${potionId}-core`} />}
-        {theme === 'halloween' && (<svg className="potion-vial" viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <clipPath id={`${potionId}-inside`}>
-              <path d="M22 11H133C137 11 138 6 145 6C152 6 156 10 156 16S152 26 145 26C138 26 137 21 133 21H22Z" />
-            </clipPath>
-            <linearGradient id={`${potionId}-glass`} x2="0" y2="1">
-              <stop stopColor="#e0e0e0" stopOpacity=".8" />
-              <stop offset=".45" stopColor="#737373" stopOpacity=".7" />
-              <stop offset="1" stopColor="#b6b6b6" stopOpacity=".8" />
-            </linearGradient>
-            <linearGradient id={`${potionId}-liquid`} x2="0" y2="1">
-              <stop stopColor="#ffd779" />
-              <stop offset=".45" stopColor="#f7a52e" />
-              <stop offset="1" stopColor="#ba4f13" />
-            </linearGradient>
-          </defs>
-          <path d="M17 8H132C137 8 137 3 145 3C154 3 159 8 159 16S154 29 145 29C137 29 137 24 132 24H17Z" fill="#252525" stroke={`url(#${potionId}-glass)`} strokeWidth="1.5" />
-          <g clipPath={`url(#${potionId}-inside)`}>
-            <rect x="22" y="6" width={134 * progress / 100} height="20" fill={`url(#${potionId}-liquid)`} />
-            {progress > 0 && <path d={`M22 12H${Math.min(133, 22 + 134 * progress / 100)}`} stroke="#ffe5a1" strokeOpacity=".65" />}
-          </g>
-          <path d="M23 9H132C138 9 140 5 145 5C149 5 152 7 153 9" fill="none" stroke="#f0f0f0" strokeOpacity=".55" strokeWidth="1" strokeLinecap="round" />
-          <path d="M23 23H132C137 23 140 27 145 27" fill="none" stroke="#9c9c9c" strokeOpacity=".5" strokeWidth="1" />
-          <rect x="3" y="10" width="12" height="12" rx="2" fill="#805029" stroke="#b88648" strokeWidth="1" />
-          <path d="M6 12V20M10 12V20" stroke="#d2a365" strokeOpacity=".35" />
-          <rect x="14" y="7" width="7" height="18" rx="2" fill="#353535" stroke={`url(#${potionId}-glass)`} strokeWidth="1.2" />
-          <path d="M16 9V22" stroke="#e6e6e6" strokeOpacity=".65" />
-        </svg>)}
-        {theme === 'christmas' && (<svg className="candy-cane" viewBox="0 0 160 32" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <pattern id={`${potionId}-candy-stripes`} patternUnits="userSpaceOnUse" width="12" height="12" patternTransform="rotate(35)">
-              <rect width="12" height="12" fill="#fff5e9" />
-              <rect width="5" height="12" fill="#d93443" />
-            </pattern>
-          </defs>
-          <path d="M7 23H139C157 23 157 7 143 7H134" fill="none" stroke="#675553" strokeWidth="10" strokeLinecap="round" />
-          {progress > 0 && <path
-            className="candy-cane-fill"
-            d="M7 23H139C157 23 157 7 143 7H134"
-            pathLength="100"
-            fill="none"
-            stroke={`url(#${potionId}-candy-stripes)`}
-            strokeWidth="10"
-            strokeLinecap={progress >= 100 ? 'round' : 'butt'}
-            strokeDasharray={`${progress} 100`}
-          />}
-          <path d="M7 20H139C152 20 152 8 143 8H135" fill="none" stroke="#ffffff" strokeOpacity=".35" strokeWidth="1.2" strokeLinecap="round" />
-        </svg>)}
       </div>
       <span>{Number(value).toFixed(value % 1 ? 1 : 0)}%</span>
     </div>
@@ -1593,7 +1445,7 @@ const DEFAULT_COLUMN_VISIBILITY = {
   eta: true,
   seeds: true,
   peers: true,
-  added: false,
+  added: true,
   seedingTime: true,
   uploaded: false,
   tracker: false,
@@ -1655,7 +1507,6 @@ const MAX_COLUMN_WIDTHS = {
 };
 const TABLE_FIXED_CHROME_WIDTH = 75;
 const COMPACT_TABLE_FIXED_CHROME_WIDTH = 59;
-const TERMINAL_TABLE_FIXED_CHROME_WIDTH = 45;
 const TABLE_COLUMN_FLOORS = {
   name: 120,
   state: 98,
@@ -1687,10 +1538,13 @@ const normalizeColumnWidths = (savedWidths, clampWidth = clampColumnWidth) =>
         : [];
     }),
   );
-const hasCurrentTableLayout = (theme) =>
-  localStorage.getItem(['terminal', 'darkhand'].includes(theme) ? `deck-${theme}-table-layout-version` : 'deck-table-layout-version') === TABLE_LAYOUT_VERSION;
-const hasCurrentColumnDefaults = (theme) =>
-  localStorage.getItem(['terminal', 'darkhand'].includes(theme) ? `deck-${theme}-column-defaults-version` : 'deck-column-defaults-version') === COLUMN_DEFAULTS_VERSION;
+const tableStorageKey = (setting) => `deck-darkhand-column-${setting}`;
+const TABLE_LAYOUT_VERSION_KEY = 'deck-darkhand-table-layout-version';
+const COLUMN_DEFAULTS_VERSION_KEY = 'deck-darkhand-column-defaults-version';
+const hasCurrentTableLayout = () =>
+  localStorage.getItem(TABLE_LAYOUT_VERSION_KEY) === TABLE_LAYOUT_VERSION;
+const hasCurrentColumnDefaults = () =>
+  localStorage.getItem(COLUMN_DEFAULTS_VERSION_KEY) === COLUMN_DEFAULTS_VERSION;
 const TABLE_COLUMN_LABELS = {
   name: 'Torrent',
   state: 'State',
@@ -1734,6 +1588,10 @@ const TABLE_SORT_KEYS = {
   uploaded: 'total_uploaded',
 };
 
+// Newest additions first; every session starts here regardless of earlier choices.
+const DEFAULT_SORT = Object.freeze({ key: 'time_added', direction: -1 });
+// Keys where the useful first look is largest/newest first.
+const DESCENDING_FIRST = new Set(['time_added', 'total_size', 'download_payload_rate', 'upload_payload_rate', 'ratio', 'progress']);
 const MOBILE_QUERY = '(max-width:760px), (max-width:950px) and (max-height:540px)';
 function useMobileLayout() {
   const [mobile, setMobile] = useState(() => window.matchMedia?.(MOBILE_QUERY)?.matches ?? window.innerWidth <= 760);
@@ -1772,31 +1630,57 @@ function SelectAllTorrents({ torrents, selected, setSelected }) {
   );
 }
 
-function MobileTorrentList({ torrents, theme, selected, setSelected, onOpen, onMenu, loading, onAdd, sort, setSort }) {
+function MobileTorrentList({ torrents, selected, setSelected, onOpen, onMenu, loading, onAdd, sort, setSort }) {
   const listRef = useRef(null);
-  const rows = useWindowedRows(torrents, { listRef, enabled: !loading, estimate: 120, resetKey: `${theme}:${sort.key}:${sort.direction}` });
+  const [selecting, setSelecting] = useState(false);
+  const selectMode = selecting || selected.size > 0;
+  const rows = useWindowedRows(torrents, { listRef, enabled: !loading, estimate: 64, resetKey: `${sort.key}:${sort.direction}` });
+  const toggle = hash => setSelected(current => {
+    const next = new Set(current);
+    next.has(hash) ? next.delete(hash) : next.add(hash);
+    return next;
+  });
   return (
-    <section className="mobile-transfers" aria-label="Torrent list">
+    <section className={`mobile-transfers ${selectMode ? 'selecting' : ''}`} aria-label="Torrent list">
       <div className="mobile-list-toolbar">
-        <label className="mobile-select-all"><SelectAllTorrents torrents={torrents} selected={selected} setSelected={setSelected} />{selected.size ? `${selected.size} selected` : `${torrents.length} torrents`}</label>
-        <label className="mobile-sort">Sort<select aria-label="Sort torrents" value={sort.key} onChange={e => setSort({ key: e.target.value, direction: 1 })}>
-          <option value="queue">Queue</option><option value="name">Name</option><option value="state">State</option><option value="progress">Progress</option><option value="total_size">Size</option><option value="download_payload_rate">Download</option><option value="upload_payload_rate">Upload</option><option value="ratio">Ratio</option>
+        {selectMode
+          ? <label className="mobile-select-all"><SelectAllTorrents torrents={torrents} selected={selected} setSelected={setSelected} />{selected.size ? `${selected.size} selected` : 'All'}</label>
+          : <span className="mobile-list-count">{torrents.length} {torrents.length === 1 ? 'torrent' : 'torrents'}</span>}
+        <button
+          className="mobile-select-toggle"
+          aria-pressed={selectMode}
+          onClick={() => {
+            if (selectMode) { setSelecting(false); setSelected(new Set()); }
+            else setSelecting(true);
+          }}
+        >{selectMode ? 'Done' : 'Select'}</button>
+        <label className="mobile-sort"><span className="visually-hidden">Sort</span><select aria-label="Sort torrents" value={sort.key} onChange={e => setSort({ key: e.target.value, direction: DESCENDING_FIRST.has(e.target.value) ? -1 : 1 })}>
+          <option value="time_added">Date added</option><option value="queue">Queue</option><option value="name">Name</option><option value="state">State</option><option value="progress">Progress</option><option value="total_size">Size</option><option value="download_payload_rate">Download</option><option value="upload_payload_rate">Upload</option><option value="ratio">Ratio</option><option value="tracker_host">Tracker</option>
         </select></label>
-        <button className="mobile-sort-direction" aria-label={sort.direction === 1 ? 'Sort descending' : 'Sort ascending'} onClick={() => setSort(s => ({ ...s, direction: -s.direction }))}>{sort.direction === 1 ? <ArrowDown size={16} /> : <ArrowUp size={16} />}</button>
+        <button className="mobile-sort-direction" aria-label={sort.direction === 1 ? 'Sort descending' : 'Sort ascending'} onClick={() => setSort(s => ({ ...s, direction: -s.direction }))}>{sort.direction === 1 ? <ArrowUp size={16} /> : <ArrowDown size={16} />}</button>
       </div>
       {loading ? <p className="mobile-list-empty" role="status">Loading torrents…</p> : torrents.length ? <ul className="mobile-transfer-list" ref={listRef}>
         {rows.slots.map(slot => {
           if (slot.type === 'spacer') return <React.Fragment key={slot.key}><li className="virtual-spacer" aria-hidden="true" style={{ height: slot.height }} />{slot.parity === 0 && <li className="virtual-spacer" aria-hidden="true" style={{ height: 0 }} />}</React.Fragment>;
           const index = slot.index, t = torrents[index];
-          return <li data-virtual-index={index} data-virtual-hash={t.hash} key={t.hash} onKeyDown={event => rows.tabAcrossBoundary(event, index, 'button.row-menu', 'input')} className={`mobile-transfer ${selected.has(t.hash) ? 'selected' : ''}`}>
-          <label className="mobile-row-select"><input type="checkbox" aria-label={`Select ${t.name}`} checked={selected.has(t.hash)} onChange={() => setSelected(current => { const next = new Set(current); next.has(t.hash) ? next.delete(t.hash) : next.add(t.hash); return next; })} /></label>
-          <button className="mobile-transfer-open" aria-label={`Open details for ${t.name}`} onKeyDown={event => rows.navigate(event, index, '.mobile-transfer-open')} onClick={() => onOpen(t)}>
+          const progress = Math.max(0, Math.min(100, Number(t.progress) || 0));
+          const key = stateKey(t.state);
+          const down = Number(t.download_payload_rate) || 0, up = Number(t.upload_payload_rate) || 0;
+          return <li data-virtual-index={index} data-virtual-hash={t.hash} key={t.hash} onKeyDown={event => rows.tabAcrossBoundary(event, index, 'button.row-menu', selectMode ? 'input' : '.mobile-transfer-open')} className={`mobile-transfer ${selected.has(t.hash) ? 'selected' : ''}`}>
+          {selectMode && <label className="mobile-row-select"><input type="checkbox" aria-label={`Select ${t.name}`} checked={selected.has(t.hash)} onChange={() => toggle(t.hash)} /></label>}
+          <button className="mobile-transfer-open" aria-label={selectMode ? `Select ${t.name}` : `Open details for ${t.name}`} onKeyDown={event => rows.navigate(event, index, '.mobile-transfer-open')} onClick={() => (selectMode ? toggle(t.hash) : onOpen(t))}>
             <strong className="mobile-transfer-name">{t.name}</strong>
-            <span className="mobile-transfer-meta"><span className={`state-badge ${stateKey(t.state)}`}><i />{t.state}</span><span>{formatBytes(t.total_size)}</span><span>Ratio {Number(t.ratio || 0).toFixed(2)}</span></span>
-            <Progress value={t.progress} state={t.state} theme={theme} />
-            <span className="mobile-transfer-rates"><span><ArrowDown size={12} />{rate(t.download_payload_rate)}</span><span><ArrowUp size={12} />{rate(t.upload_payload_rate)}</span><span>ETA {eta(t.eta)}</span></span>
+            <span className={`mobile-transfer-bar ${key}${progress >= 99.95 ? ' complete' : ''}`} role="progressbar" aria-label="Transfer progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><i style={{ width: `${progress}%` }} /></span>
+            <span className="mobile-transfer-meta">
+              <span className="mobile-transfer-status"><span className={`state-badge ${key}`}><i />{t.state}</span>{progress < 99.95 && <span>{progress.toFixed(progress % 1 ? 1 : 0)}%</span>}{!down && !up && <span>{formatBytes(t.total_size)}</span>}</span>
+              <span className="mobile-transfer-rates">
+                {down > 0 && <span><ArrowDown size={11} />{rate(down)}</span>}
+                {up > 0 && <span><ArrowUp size={11} />{rate(up)}</span>}
+                {down > 0 && eta(t.eta) !== '—' ? <span>{eta(t.eta)}</span> : !down && !up && Number(t.ratio) >= 0 && <span>Ratio {Number(t.ratio).toFixed(2)}</span>}
+              </span>
+            </span>
           </button>
-          <button className="row-menu mobile-row-menu" aria-label={`Actions for ${t.name}`} onClick={event => onMenu(t, event)}><MoreHorizontal size={19} /></button>
+          <button className="row-menu mobile-row-menu" aria-label={`Actions for ${t.name}`} onClick={event => onMenu(t, event)}><MoreHorizontal size={18} /></button>
         </li>; })}
       </ul> : <div className="mobile-list-empty"><strong>No torrents here</strong><p>Try another filter or add a torrent.</p><button className="secondary-button" onClick={onAdd}><Plus size={16} />Add torrent</button></div>}
     </section>
@@ -1805,7 +1689,6 @@ function MobileTorrentList({ torrents, theme, selected, setSelected, onOpen, onM
 
 function TorrentTable({
   torrents,
-  theme,
   selected,
   setSelected,
   onOpen,
@@ -1813,29 +1696,23 @@ function TorrentTable({
   loading,
   onAdd,
 }) {
-  const [sort, setSort] = useState({ key: 'queue', direction: 1 });
+  const [sort, setSort] = useState(DEFAULT_SORT);
   const [columnMenuOpen, setColumnMenuOpen] = useState(false);
   const [draggingColumn, setDraggingColumn] = useState(null);
   const mobile = useMobileLayout();
   const clampWidth = (_key, width) => Math.max(1, width);
   const columnResizeStart = useRef(null);
   const [columnVisibility, setColumnVisibility] = useState(() => {
-    const scopedTheme = theme === 'terminal' || theme === 'valentine' || theme === 'halloween' || theme === 'darkhand';
-    const visibilityKey = scopedTheme
-      ? `deck-${theme}-column-visibility`
-      : 'deck-column-visibility';
-    const themeColumns = {};
-    if (!hasCurrentColumnDefaults(theme))
-      return { ...DEFAULT_COLUMN_VISIBILITY, ...themeColumns };
+    if (!hasCurrentColumnDefaults())
+      return { ...DEFAULT_COLUMN_VISIBILITY };
     try {
-      const saved = JSON.parse(localStorage.getItem(visibilityKey) || '{}');
+      const saved = JSON.parse(localStorage.getItem(tableStorageKey('visibility')) || '{}');
       return {
         ...DEFAULT_COLUMN_VISIBILITY,
-        ...themeColumns,
         ...saved,
       };
     } catch {
-      return { ...DEFAULT_COLUMN_VISIBILITY, ...themeColumns };
+      return { ...DEFAULT_COLUMN_VISIBILITY };
     }
   });
   const tableRef = useRef(null);
@@ -1845,10 +1722,10 @@ function TorrentTable({
     AUTO_COLUMN_FALLBACKS,
   );
   const [columnWidths, setColumnWidths] = useState(() => {
-    if (!hasCurrentTableLayout(theme)) return {};
+    if (!hasCurrentTableLayout()) return {};
     try {
       return normalizeColumnWidths(
-        JSON.parse(localStorage.getItem(tableStorageKey(theme, 'widths')) || '{}'),
+        JSON.parse(localStorage.getItem(tableStorageKey('widths')) || '{}'),
         clampWidth,
       );
     } catch {
@@ -1856,10 +1733,10 @@ function TorrentTable({
     }
   });
   const [columnOrder, setColumnOrder] = useState(() => {
-    if (!hasCurrentColumnDefaults(theme)) return TABLE_COLUMN_ORDER;
+    if (!hasCurrentColumnDefaults()) return TABLE_COLUMN_ORDER;
     try {
       const stored = JSON.parse(
-        localStorage.getItem(tableStorageKey(theme, 'order')) || '[]',
+        localStorage.getItem(tableStorageKey('order')) || '[]',
       );
       const valid = stored.filter(
         (key, index) =>
@@ -1874,25 +1751,18 @@ function TorrentTable({
     }
   });
   useEffect(() => {
-    localStorage.setItem(
-      theme === 'terminal' || theme === 'valentine' || theme === 'halloween' || theme === 'darkhand'
-        ? `deck-${theme}-column-visibility`
-        : 'deck-column-visibility',
-      JSON.stringify(columnVisibility),
-    );
-  }, [columnVisibility, theme]);
+    localStorage.setItem(tableStorageKey('visibility'), JSON.stringify(columnVisibility));
+  }, [columnVisibility]);
   useEffect(() => {
-    localStorage.setItem(tableStorageKey(theme, 'widths'), JSON.stringify(columnWidths));
-  }, [columnWidths, theme]);
+    localStorage.setItem(tableStorageKey('widths'), JSON.stringify(columnWidths));
+  }, [columnWidths]);
   useEffect(() => {
-    localStorage.setItem(tableStorageKey(theme, 'order'), JSON.stringify(columnOrder));
-  }, [columnOrder, theme]);
+    localStorage.setItem(tableStorageKey('order'), JSON.stringify(columnOrder));
+  }, [columnOrder]);
   useEffect(() => {
-    localStorage.setItem(['terminal', 'darkhand'].includes(theme) ? `deck-${theme}-table-layout-version` : 'deck-table-layout-version', TABLE_LAYOUT_VERSION);
-  }, [theme]);
-  useEffect(() => {
-    localStorage.setItem(['terminal', 'darkhand'].includes(theme) ? `deck-${theme}-column-defaults-version` : 'deck-column-defaults-version', COLUMN_DEFAULTS_VERSION);
-  }, [theme]);
+    localStorage.setItem(TABLE_LAYOUT_VERSION_KEY, TABLE_LAYOUT_VERSION);
+    localStorage.setItem(COLUMN_DEFAULTS_VERSION_KEY, COLUMN_DEFAULTS_VERSION);
+  }, []);
   useEffect(() => {
     const close = () => setColumnMenuOpen(false);
     window.addEventListener('deluge-deck:close-popovers', close);
@@ -1931,7 +1801,7 @@ function TorrentTable({
     setSort((current) =>
       current.key === key
         ? { key, direction: current.direction * -1 }
-        : { key, direction: 1 },
+        : { key, direction: DESCENDING_FIRST.has(key) ? -1 : 1 },
     );
   const toggleColumn = (key) =>
     setColumnVisibility((current) => ({ ...current, [key]: !current[key] }));
@@ -1965,10 +1835,10 @@ function TorrentTable({
       }),
     [torrents, sort],
   );
-  const rows = useWindowedRows(sortedTorrents, { listRef: bodyRef, scrollRef, enabled: !loading && !mobile, resetKey: `${theme}:${sort.key}:${sort.direction}` });
+  const rows = useWindowedRows(sortedTorrents, { listRef: bodyRef, scrollRef, enabled: !loading && !mobile, resetKey: `${sort.key}:${sort.direction}` });
   const preferredColumnWidths = useMemo(
-    () => ({ ...(theme === 'terminal' ? terminalColumnWidths : autoColumnWidths), ...columnWidths }),
-    [autoColumnWidths, columnWidths, theme],
+    () => ({ ...autoColumnWidths, ...columnWidths }),
+    [autoColumnWidths, columnWidths],
   );
   const [tableAvailableWidth, setTableAvailableWidth] = useState(0);
   useLayoutEffect(() => {
@@ -1979,14 +1849,13 @@ function TorrentTable({
     observer.observe(container);
     measure();
     return () => observer.disconnect();
-  }, [mobile, theme]);
-  const fixedChrome = theme === 'terminal' ? TERMINAL_TABLE_FIXED_CHROME_WIDTH : TABLE_FIXED_CHROME_WIDTH;
+  }, [mobile]);
+  const fixedChrome = TABLE_FIXED_CHROME_WIDTH;
   const compactColumns = (tableAvailableWidth - fixedChrome) / visibleColumns.length < 72;
-  const tableDataWidth = Math.max(0, tableAvailableWidth - (compactColumns && theme !== 'terminal' ? COMPACT_TABLE_FIXED_CHROME_WIDTH : fixedChrome));
-  const themeLabels = theme === 'terminal' ? terminalColumnLabels : theme === 'darkhand' ? DARKHAND_COLUMN_LABELS : {};
+  const tableDataWidth = Math.max(0, tableAvailableWidth - (compactColumns ? COMPACT_TABLE_FIXED_CHROME_WIDTH : fixedChrome));
   const columnHeading = (key) => {
-    if (compactColumns && theme !== 'terminal' && COMPACT_COLUMN_LABELS[key]) return COMPACT_COLUMN_LABELS[key];
-    return themeLabels[key] || (compactColumns && COMPACT_COLUMN_LABELS[key]) || RATE_COLUMN_LABELS[key] || TABLE_COLUMN_LABELS[key];
+    if (compactColumns && COMPACT_COLUMN_LABELS[key]) return COMPACT_COLUMN_LABELS[key];
+    return DARKHAND_COLUMN_LABELS[key] || RATE_COLUMN_LABELS[key] || TABLE_COLUMN_LABELS[key];
   };
   const minimums = useMemo(() => visibleColumns.map(key => TABLE_COLUMN_FLOORS[key]), [visibleColumns]);
   const floors = useMemo(() => columnWidthFloors(minimums, tableDataWidth), [minimums, tableDataWidth]);
@@ -2005,7 +1874,7 @@ function TorrentTable({
   // its already assigned width and would slowly ratchet columns larger.
   useLayoutEffect(() => {
     const table = tableRef.current;
-    if (!table || mobile || loading || theme === 'terminal') return undefined;
+    if (!table || mobile || loading) return undefined;
     let cancelled = false;
     let frame = 0;
     const measure = () => {
@@ -2046,7 +1915,7 @@ function TorrentTable({
       cancelled = true;
       cancelAnimationFrame(frame);
     };
-  }, [loading, sortedTorrents, visibleColumns, mobile, theme]);
+  }, [loading, sortedTorrents, visibleColumns, mobile]);
   const sortLabel =
     (Object.entries(TABLE_SORT_KEYS).find(
       ([, sortKey]) => sortKey === sort.key,
@@ -2063,7 +1932,7 @@ function TorrentTable({
         ? 'ascending'
         : 'descending'
       : 'none';
-  if (mobile) return <MobileTorrentList torrents={sortedTorrents} theme={theme} selected={selected} setSelected={setSelected} onOpen={onOpen} onMenu={onMenu} loading={loading} onAdd={onAdd} sort={sort} setSort={setSort} />;
+  if (mobile) return <MobileTorrentList torrents={sortedTorrents} selected={selected} setSelected={setSelected} onOpen={onOpen} onMenu={onMenu} loading={loading} onAdd={onAdd} sort={sort} setSort={setSort} />;
   const renderCell = (key, torrent, Icon, index) => {
     if (key === 'name')
       return (
@@ -2097,8 +1966,8 @@ function TorrentTable({
       );
     if (key === 'progress')
       return (
-        <td key={key} data-column={key} className={resolvedColumnWidths.progress < (theme === 'darkhand' ? 52 : 104) ? 'stacked-progress' : undefined}>
-          <Progress value={torrent.progress} state={torrent.state} theme={theme} />
+        <td key={key} data-column={key} className={resolvedColumnWidths.progress < 52 ? 'stacked-progress' : undefined}>
+          <Progress value={torrent.progress} state={torrent.state} />
         </td>
       );
     if (key === 'uploaded')
@@ -2391,7 +2260,6 @@ function TorrentTable({
           )}
         </tbody>
       </table>
-      {theme === 'light' && <PaperRuling tableRef={tableRef} columns={visibleColumns} />}
     </div>
   );
 }
@@ -3976,14 +3844,8 @@ function PreferencesModal({
             <div className="shortcut-keys" aria-label="Keyboard shortcuts">
               <kbd title="Add torrent">A</kbd>
               <kbd title="Focus search">/</kbd>
-              <kbd title="Darkhand theme">D</kbd>
-              <kbd title="Next theme">T</kbd>
-              <kbd title="Previous theme">Shift+T</kbd>
               <kbd title="Close panels">Esc</kbd>
             </div>
-            <span className="shortcut-summary">
-              <kbd>D</kbd> Darkhand · <kbd>T</kbd> next · <kbd>Shift+T</kbd> previous
-            </span>
           </section>
           <section className="preferences-card native-preferences">
             <div className="preferences-card-icon">
@@ -4331,6 +4193,19 @@ function AddTorrentModal({
   const [magnet, setMagnet] = useState('');
   const [url, setUrl] = useState('');
   const [path, setPath] = useState('');
+  const pathEdited = useRef(false);
+  // Start from the daemon's default download folder so the destination is
+  // explicit and editable instead of an empty "use default" field.
+  useEffect(() => {
+    let alive = true;
+    rpc('core.get_config')
+      .then((config) => {
+        const location = config?.download_location;
+        if (alive && typeof location === 'string' && location && !pathEdited.current) setPath(location);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const [paused, setPaused] = useState(false);
   const [sequential, setSequential] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -4911,7 +4786,7 @@ function AddTorrentModal({
             <FolderOpen size={15} /> Download to
             <input
               value={path}
-              onChange={(event) => setPath(event.target.value)}
+              onChange={(event) => { pathEdited.current = true; setPath(event.target.value); }}
               placeholder="Use Deluge default"
             />
           </label>
@@ -5001,6 +4876,9 @@ function App() {
   const [filter, setFilter] = useState(
     () => localStorage.getItem('deck-filter') || 'all',
   );
+  const [trackerFilter, setTrackerFilter] = useState(
+    () => localStorage.getItem('deck-tracker-filter') || 'all',
+  );
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(new Set());
   const [actionBusy, setActionBusy] = useState('');
@@ -5019,41 +4897,13 @@ function App() {
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
   }, [menuHash]);
-  const [theme, setThemeState] = useState(
-    () => {
-      const saved = localStorage.getItem('deck-theme');
-      return THEMES.some(([key]) => key === saved) ? saved : 'forest';
-    },
-  );
   const [refreshMs, setRefreshMs] = useState(
     () => {
       const saved = Number(localStorage.getItem('deck-refresh-ms'));
       return REFRESH_OPTIONS.some(([value]) => value === saved) ? saved : 1500;
     },
   );
-  const [notice, setNotice] = useState(window.__DELUGE_DECK_THEME_ERROR__ || '');
-  const requestedTheme = useRef(theme);
-  const themeGeneration = useRef(0);
-  const setTheme = value => {
-    const next = typeof value === 'function' ? value(requestedTheme.current) : value;
-    if (!THEMES.some(([key]) => key === next)) return;
-    requestedTheme.current = next;
-    const generation = ++themeGeneration.current;
-    prepareTheme(next).then(() => {
-      if (generation !== themeGeneration.current) return;
-      activateTheme(next);
-      if (generation === themeGeneration.current) setThemeState(next);
-    }).catch(error => {
-      if (generation !== themeGeneration.current) return;
-      requestedTheme.current = theme;
-      setNotice(error.message);
-    });
-  };
-  useEffect(() => {
-    const show = event => setNotice(event.detail);
-    window.addEventListener('deck-theme-load-error', show);
-    return () => window.removeEventListener('deck-theme-load-error', show);
-  }, []);
+  const [notice, setNotice] = useState('');
   const [refreshError, setRefreshError] = useState('');
   const [copied, setCopied] = useState('');
   const [celebrateCompletions, setCelebrateCompletions] = useState(
@@ -5155,10 +5005,6 @@ function App() {
     }
   };
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('deck-theme', theme);
-  }, [theme]);
-  useEffect(() => {
     api
       .session()
       .then((result) => {
@@ -5195,7 +5041,6 @@ function App() {
   }, [connected, refreshMs]);
   useEffect(() => {
     const syncSettings = (event) => {
-      if (event.detail?.theme) setTheme(event.detail.theme);
       if (event.detail?.refreshMs) setRefreshMs(event.detail.refreshMs);
       if (typeof event.detail?.celebrateCompletions === 'boolean')
         setCelebrateCompletions(event.detail.celebrateCompletions);
@@ -5205,8 +5050,9 @@ function App() {
   }, []);
   useEffect(() => {
     localStorage.setItem('deck-filter', filter);
+    localStorage.setItem('deck-tracker-filter', trackerFilter);
     setSelected(new Set());
-  }, [filter]);
+  }, [filter, trackerFilter]);
   useEffect(() => {
     if (!copied) return undefined;
     const timer = setTimeout(() => setCopied(''), 3500);
@@ -5223,6 +5069,7 @@ function App() {
             : stateKey(torrent.state) === filter);
         return (
           allowed &&
+          (trackerFilter === 'all' || trackerKey(torrent) === trackerFilter) &&
           (!search ||
             `${torrent.name} ${torrent.hash} ${torrent.tracker_host || ''}`
               .toLowerCase()
@@ -5230,8 +5077,9 @@ function App() {
         );
       });
     },
-    [torrents, filter, search],
+    [torrents, filter, trackerFilter, search],
   );
+  const trackers = useMemo(() => countTrackers(torrents), [torrents]);
   useLayoutEffect(() => {
     setSelected(current => {
       if (!current.size) return current;
@@ -5243,45 +5091,6 @@ function App() {
     });
   }, [filtered]);
   const torrentCounts = useMemo(() => countTorrentStates(torrents), [torrents]);
-  const [telemetryHistory, setTelemetryHistory] = useState({
-    download: [], upload: [], connections: [], library: [],
-  });
-  useEffect(() => {
-    if (!Object.hasOwn(stats, 'download_rate') && !Object.hasOwn(stats, 'upload_rate')) return;
-    const appendSample = (series, value) => Number.isFinite(value) && value >= 0
-      ? [...series, value].slice(-14)
-      : series;
-    setTelemetryHistory((current) => ({
-      download: appendSample(current.download, stats.download_rate),
-      upload: appendSample(current.upload, stats.upload_rate),
-      connections: appendSample(current.connections, stats.num_connections),
-      library: appendSample(current.library, torrents.length),
-    }));
-  }, [stats, torrents.length]);
-  useEffect(() => {
-    const cycleTheme = event => {
-      const key = event.key.toLowerCase();
-      if (!['d', 't'].includes(key) || event.metaKey || event.ctrlKey ||
-          event.altKey || event.repeat || event.isComposing) return;
-      const target = event.target instanceof Element ? event.target : null;
-      const isTyping = element => element?.isContentEditable || element?.closest?.(
-        'textarea,[role="textbox"],input:not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"])',
-      );
-      if (isTyping(target) || isTyping(document.activeElement)) return;
-      event.preventDefault();
-      if (key === 'd') {
-        setTheme('darkhand');
-        return;
-      }
-      setTheme(current => {
-        const index = THEME_ORDER.indexOf(current);
-        return THEME_ORDER[(index + (event.shiftKey ? -1 : 1) + THEME_ORDER.length) % THEME_ORDER.length];
-      });
-    };
-    // Capture before menus and dialogs handle keys so cycling works on every page.
-    window.addEventListener('keydown', cycleTheme, true);
-    return () => window.removeEventListener('keydown', cycleTheme, true);
-  }, [theme]);
   useEffect(() => {
     if (!connected) return;
     const keys = (event) => {
@@ -5299,7 +5108,7 @@ function App() {
           event.preventDefault();
           setAddFiles(null);
           setDetail(null);
-          if (theme === 'darkhand' && !addFiles && !menuTorrent) {
+          if (!addFiles && !menuTorrent) {
             setDarkhandLayout(current => ({ ...current, collapsed: true }));
           }
           setMenuTorrent(null);
@@ -5329,10 +5138,10 @@ function App() {
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
-  }, [connected, addFiles, detail, menuTorrent, theme]);
+  }, [connected, addFiles, detail, menuTorrent]);
   const openDetails = (torrent) => {
     setDetail(torrent);
-    if (theme === 'darkhand') setDarkhandLayout(current => ({ ...current, collapsed: false }));
+    setDarkhandLayout(current => ({ ...current, collapsed: false }));
   };
   const copyMagnet = async (torrent) => {
     setMenuTorrent(null);
@@ -5419,16 +5228,14 @@ function App() {
         }}
       />
     );
-  const PanelContainer = theme === 'darkhand' ? 'div' : React.Fragment;
-  const DashboardHeader = { dark: MidnightObservationStrip, sunset: SunsetTicketStrip }[theme] || React.Fragment;
   const libraryHeading = {
-    all: theme === 'sunset' ? 'Transfer manifest' : 'Torrents',
+    all: 'Torrents',
     active: 'Active now', downloading: 'Downloading', seeding: 'Seeding', paused: 'Paused',
   }[filter] || 'Torrents';
   return (
     <div
-      className={`app-shell ${theme === 'darkhand' ? `dh-dashboard dh-stats-${darkhandLayout.stats} dh-details-${darkhandLayout.details} ${darkhandLayout.collapsed ? 'dh-details-collapsed' : ''}` : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}
-      style={theme === 'darkhand' ? { '--dh-details-width': `${darkhandLayout.width || 400}px`, '--dh-details-height': darkhandLayout.height ? `${darkhandLayout.height}px` : '30vh' } : undefined}
+      className={`app-shell dh-dashboard dh-stats-${darkhandLayout.stats} dh-details-${darkhandLayout.details} ${darkhandLayout.collapsed ? 'dh-details-collapsed' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}
+      style={{ '--dh-details-width': `${darkhandLayout.width || 400}px`, '--dh-details-height': darkhandLayout.height ? `${darkhandLayout.height}px` : '30vh' }}
       onContextMenuCapture={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -5440,9 +5247,11 @@ function App() {
       onDrop={drop}
     >
       <Sidebar
-        theme={theme}
         filter={filter}
         setFilter={setFilter}
+        trackers={trackers}
+        trackerFilter={trackerFilter}
+        setTrackerFilter={setTrackerFilter}
         torrents={torrents}
         stats={stats}
         counts={torrentCounts}
@@ -5453,7 +5262,7 @@ function App() {
       />
       <main className="main-content">
         <Topbar
-          layoutControls={theme === 'darkhand' ? <DarkhandSwitches layout={darkhandLayout} setLayout={setDarkhandLayout} /> : null}
+          layoutControls={<DarkhandSwitches layout={darkhandLayout} setLayout={setDarkhandLayout} />}
           search={search}
           setSearch={setSearch}
           stats={stats}
@@ -5463,8 +5272,6 @@ function App() {
           onTorrentAction={act}
           onFeedback={setCopied}
           onError={setNotice}
-          theme={theme}
-          setTheme={setTheme}
           session={sessionData}
           onPreferences={openPreferences}
           onRefresh={refresh}
@@ -5502,72 +5309,8 @@ function App() {
               </button>
             </div>
           )}
-          {theme !== 'darkhand' && ((theme !== 'terminal' && theme !== 'matrix' && theme !== 'independence' && !CORE_THEMES[theme]) || mobileLayout) && <SearchField search={search} setSearch={setSearch} placeholder={['matrix', 'independence'].includes(theme) || CORE_THEMES[theme] ? 'Search torrents…' : undefined} />}
-          {theme !== 'darkhand' && <div className="page-heading">
-            <div>
-              <h1>
-                Your <em>torrent deck.</em>
-              </h1>
-              <p>Drop a .torrent anywhere to open a review dialog.</p>
-            </div>
-            <button className="primary-button" onClick={() => setAddFiles([])}>
-              <Plus size={17} /> Add torrent
-            </button>
-          </div>}
-          <DashboardHeader>
-            <SportsMasthead theme={theme} />
-            <CoreMasthead
-              theme={theme}
-              filter={filter}
-              onFilter={setFilter}
-              stats={stats}
-              torrents={torrents}
-              telemetryHistory={telemetryHistory}
-            />
-            {theme === 'matrix' && <MatrixMasthead />}
-            {theme === 'independence' && <USAMasthead />}
-            {theme !== 'darkhand' && theme !== 'ocean' && <div className="stats-grid">
-              <Stat
-                theme={theme}
-                icon={Download}
-                label="Download"
-                value={rate(stats.download_rate)}
-                detail="Current payload"
-                trend={telemetryHistory.download}
-              />
-              <Stat
-                theme={theme}
-                icon={UploadCloud}
-                label="Upload"
-                value={rate(stats.upload_rate)}
-                detail="Current payload"
-                tone="violet"
-                trend={telemetryHistory.upload}
-              />
-              <Stat
-                theme={theme}
-                icon={Network}
-                label="Connections"
-                value={stats.num_connections || 0}
-                detail={Number(stats.dht_nodes) > 0 ? `${stats.dht_nodes} DHT nodes` : ''}
-                tone="amber"
-                trend={telemetryHistory.connections}
-              />
-              <Stat
-                theme={theme}
-                icon={HardDriveDownload}
-                label="Library"
-                value={torrents.length}
-                detail={`${torrentCounts.seeding} seeding`}
-                tone="green"
-                trend={telemetryHistory.library}
-              />
-            </div>}
-          </DashboardHeader>
-          {theme === 'dark' && !mobileLayout && <div className="midnight-library-heading">
-            <h2>{libraryHeading}</h2><span>{filtered.length}</span>
-          </div>}
           <div className="library-mobile-controls">
+            {mobileLayout && <SearchField search={search} setSearch={setSearch} />}
             <div className="list-heading">
               <div>
                 <h2>
@@ -5592,6 +5335,7 @@ function App() {
                 {filtered.length} visible · live data
               </span>
             </nav>
+            {mobileLayout && <TrackerChips trackers={trackers} value={trackerFilter} onChange={setTrackerFilter} />}
           </div>
           {search && (
             <div className="search-note">
@@ -5600,11 +5344,9 @@ function App() {
               <button onClick={() => setSearch('')}>Clear</button>
             </div>
           )}
-          <PanelContainer {...(theme === 'darkhand' ? { className: 'dh-panels' } : {})}>
+          <div className="dh-panels">
             <TorrentTable
-              key={theme}
               torrents={filtered}
-              theme={theme}
               selected={selected}
               setSelected={setSelected}
               onOpen={openDetails}
@@ -5629,13 +5371,13 @@ function App() {
               loading={loading}
               onAdd={() => setAddFiles([])}
             />
-            {theme === 'darkhand' && <>
+            <>
               <DarkhandOverview stats={stats} counts={torrentCounts} onPreferences={openPreferences} fresh={!refreshError} sourceKey={sessionData?.host?.id || sessionData?.delugeUrl || 'default'} />
               {!mobileLayout && <DarkhandDetails layout={darkhandLayout} setLayout={setDarkhandLayout} torrentHash={detail?.hash}>
                 {detail && <DetailDrawer key={detail.hash} torrent={detail} inline networkTabs onClose={() => setDetail(null)} onAction={action => act(action, [detail.hash])} />}
               </DarkhandDetails>}
-            </>}
-          </PanelContainer>
+            </>
+          </div>
           <footer className="deck-status-rail" aria-label="Session status">
             <span
               className="status-free-space"
@@ -5655,10 +5397,14 @@ function App() {
             <span><ArrowDown size={13} />{rate(stats.download_rate)}</span>
             <span><ArrowUp size={13} />{rate(stats.upload_rate)}</span>
             <span className="status-ip"><Wifi size={13} />{stats.external_ip || 'IP unavailable'}</span>
-            {theme === 'independence' && <span className="usa-footer-eagle" aria-hidden="true" />}
           </footer>
         </section>
       </main>
+      {mobileLayout && !selected.size && !addFiles && (
+        <button className="mobile-fab" onClick={() => setAddFiles([])} aria-label="Add torrent">
+          <Plus size={24} />
+        </button>
+      )}
       {selected.size > 0 && (
         <div className="bulk-bar" aria-busy={Boolean(actionBusy)}>
           <div className="bulk-count">
@@ -5680,11 +5426,11 @@ function App() {
           </div>
         </div>
       )}
-      {detail && (theme !== 'darkhand' || mobileLayout) && viewportOverlay(
+      {detail && mobileLayout && viewportOverlay(
         <DetailDrawer
           key={detail.hash}
           torrent={detail}
-          networkTabs={theme === 'darkhand'}
+          networkTabs
           onClose={() => setDetail(null)}
           onAction={(action) => act(action, [detail.hash])}
         />
@@ -5819,42 +5565,13 @@ function App() {
     </div>
   );
 }
-function Stat({ theme, icon: Icon, label, value, detail, tone = '', trend = [] }) {
-  const values = trend.length > 1 ? trend : [trend[0] || 0, trend[0] || 0];
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const range = Math.max(1, high - low);
-  const points = values.map((sample, index) => {
-    const x = (index / (values.length - 1)) * 100;
-    const y = high === low ? 16 : 27 - ((sample - low) / range) * 21;
-    return `${x},${y}`;
-  }).join(' ');
-  return (
-    <div className={`stat-card ${tone}`}>
-      <div className="stat-icon">
-        {theme === 'forest' ? <ForestStatIcon label={label} /> : CORE_THEMES[theme] ? <CoreStatIcon theme={theme} label={label} /> : theme === 'matrix' ? <MatrixStatIcon label={label} /> : THEME_CATEGORIES.find(category => category.id === 'sports').themes.includes(theme) ? <SportsStatIcon theme={theme} label={label} /> : <Icon size={17} />}
-      </div>
-      <div>
-        <span>{label}</span>
-        <strong>{value}</strong>
-        {(detail || theme === 'terminal') && <small>{theme === 'terminal' ? (label === 'Connections' ? 'Active' : label === 'Library' ? detail.replace(/(\d+) seeding/, 'Seeding:$1') : 'Payload') : detail}</small>}
-      </div>
-      <svg className="stat-spark" aria-hidden="true" viewBox="0 0 100 30" preserveAspectRatio="none">
-        <polygon points={`0,30 ${points} 100,30`} />
-        <polyline points={points} />
-      </svg>
-      <ThemeDetail theme={theme} />
-      <ThemeDetail theme={theme} side="left" />
-    </div>
-  );
-}
 let mounted = false;
 const resolveMountRoot = () => {
   const hostedRootId = window.__DELUGE_DECK_ROOT_ID__;
   if (hostedRootId) return document.getElementById(hostedRootId) || null;
   return document.getElementById('root');
 };
-const mount = async () => {
+const mount = () => {
   if (mounted) return;
   const root = resolveMountRoot();
   if (!root) {
@@ -5866,16 +5583,7 @@ const mount = async () => {
     return;
   }
   mounted = true;
-  let theme = localStorage.getItem('deck-theme');
-  if (!THEMES.some(([key]) => key === theme)) theme = 'forest';
-  try {
-    await prepareTheme(theme);
-    await activateTheme(theme);
-  } catch (error) {
-    window.__DELUGE_DECK_THEME_ERROR__ = error.message;
-    localStorage.setItem('deck-theme', 'forest');
-    try { await prepareTheme('forest'); await activateTheme('forest'); } catch { /* Shared styles keep login usable during a resource failure. */ }
-  }
+  document.documentElement.dataset.theme = 'darkhand';
   createRoot(root).render(<App />);
 };
 if (document.readyState === 'loading')

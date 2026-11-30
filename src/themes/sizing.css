@@ -104,18 +104,17 @@
 @media (max-width:760px), (max-width:950px) and (max-height:540px) {
   :root[data-theme] body .stats-grid .stat-card > .theme-detail-left { left:7px; }
 }
-
-@media (min-width:761px) {
-  :root[data-theme] body .topbar {
+@media (min-width:761px){
+:root[data-theme] body .topbar {
     position:relative!important;
     height:1px!important;
     min-height:0!important;
     padding:0!important;
     border-bottom-width:1px!important;
   }
-  :root[data-theme] body .topbar-heading,
+:root[data-theme] body .topbar-heading,
   :root[data-theme] body .topbar::before { display:none!important; }
-  :root[data-theme] body .top-actions {
+:root[data-theme] body .top-actions {
     position:absolute!important;
     inset:10px 14px auto auto!important;
     width:auto!important;
@@ -124,71 +123,63 @@
     align-items:center;
     gap:2px!important;
   }
-  :root[data-theme] body .topbar .session-quick-actions { padding:3px; gap:0; }
-  :root[data-theme] body .topbar .session-quick-actions button {
+:root[data-theme] body .topbar .session-quick-actions { padding:3px; gap:0; }
+:root[data-theme] body .topbar .session-quick-actions button {
     height:29px!important; min-height:29px!important; padding:0 8px!important;
     gap:6px; font-size:9px!important; line-height:1.2;
   }
-  :root[data-theme] body .topbar .session-quick-actions svg { display:block!important; width:14px; height:14px; }
-  :root[data-theme] body .topbar :is(.global-trigger,.theme-trigger,.avatar,.mobile-preferences) {
+:root[data-theme] body .topbar .session-quick-actions svg { display:block!important; width:14px; height:14px; }
+:root[data-theme] body .topbar :is(.global-trigger,.theme-trigger,.avatar,.mobile-preferences) {
     display:grid!important; place-items:center;
     width:28px!important; min-width:28px!important; height:28px!important; min-height:0!important;
     padding:0!important; font-size:10px!important;
   }
-  :root[data-theme] body .topbar :is(.global-trigger,.theme-trigger,.mobile-preferences) > svg {
+:root[data-theme] body .topbar :is(.global-trigger,.theme-trigger,.mobile-preferences) > svg {
     display:block!important; width:17px; height:17px;
   }
-  :root[data-theme] body .topbar .theme-name { display:none!important; }
-  :root[data-theme] body .workspace {
+:root[data-theme] body .topbar .theme-name { display:none!important; }
+:root[data-theme] body .workspace {
     min-height:0!important; padding:7px 12px 17px!important; margin:0!important;
   }
-  :root[data-theme] body .workspace > .page-heading { display:none!important; }
-  :root[data-theme] body .workspace > .search-wrap {
+:root[data-theme] body .workspace > .page-heading { display:none!important; }
+:root[data-theme] body .workspace > .search-wrap {
     position:relative!important; inset:auto!important;
     flex:none!important; width:min(100%,430px)!important; max-width:430px!important;
     height:31px!important; margin:0 auto 16px!important; padding:0 14px!important;
     gap:9px;
   }
-  :root[data-theme] body .workspace > .search-wrap input { font-size:13px!important; }
-  :root[data-theme] body .workspace > .search-wrap > svg { display:block!important; width:17px; height:17px; }
-  :root[data-theme] body .search-shortcut { font-size:10px; }
-  :root[data-theme] body .table-shell {
+:root[data-theme] body .workspace > .search-wrap input { font-size:13px!important; }
+:root[data-theme] body .workspace > .search-wrap > svg { display:block!important; width:17px; height:17px; }
+:root[data-theme] body .search-shortcut { font-size:10px; }
+:root[data-theme] body .table-shell {
     flex:1 1 auto!important; min-height:260px; overflow:auto!important; border-width:1px!important;
   }
-  :root[data-theme] body .table-shell th {
+:root[data-theme] body .table-shell th {
     height:var(--deck-table-head-height)!important; padding:0 18px 0 12px!important; font-size:11px!important; line-height:1.2;
   }
-  :root[data-theme] body .table-shell td {
+:root[data-theme] body .table-shell td {
     height:var(--deck-table-row-height)!important; padding:0 12px!important; font-size:11px!important; line-height:1.2;
   }
-  :root[data-theme] body .table-shell .check-cell { width:22px!important; min-width:22px!important; max-width:22px!important; padding-left:7px!important; padding-right:0!important; }
-  :root[data-theme] body .table-shell :is(th,td):last-child { width:52px!important; }
-  :root[data-theme] body .table-shell td.name-cell { padding-left:2px!important; padding-right:3px!important; }
-  :root[data-theme] body .table-shell .name-content { gap:4px; }
-  :root[data-theme] body .table-shell .torrent-name strong { font-size:12px!important; line-height:15px; }
-  :root[data-theme] body .table-shell .name-content .state-icon { display:grid!important; width:29px; height:29px; }
-  :root[data-theme] body .table-shell .name-content .tracker-favicon-small { display:block!important; width:18px; height:18px; }
-  :root[data-theme] body .table-shell .state-badge { font-size:10px!important; gap:6px; }
-  :root[data-theme] body .table-shell .progress-wrap { min-width:0; gap:8px!important; }
-  :root[data-theme] body .table-shell .progress-track { width:88px!important; min-width:0; flex:0 0 88px; }
-  :root[data-theme] body .table-shell .progress-wrap > span { width:33px!important; font-size:10px!important; line-height:12px; }
-  :root[data-theme] body .table-shell .row-menu { width:28px; height:28px; }
-  :root[data-theme] body .table-tools .column-menu-trigger { display:grid!important; top:5px; right:6px; }
-  /* Keep the full resize target inside its sticky header, where the next
+:root[data-theme] body .table-shell .check-cell { width:22px!important; min-width:22px!important; max-width:22px!important; padding-left:7px!important; padding-right:0!important; }
+:root[data-theme] body .table-shell :is(th,td):last-child { width:52px!important; }
+:root[data-theme] body .table-shell td.name-cell { padding-left:2px!important; padding-right:3px!important; }
+:root[data-theme] body .table-shell .name-content { gap:4px; }
+:root[data-theme] body .table-shell .torrent-name strong { font-size:12px!important; line-height:15px; }
+:root[data-theme] body .table-shell .name-content .state-icon { display:grid!important; width:29px; height:29px; }
+:root[data-theme] body .table-shell .name-content .tracker-favicon-small { display:block!important; width:18px; height:18px; }
+:root[data-theme] body .table-shell .state-badge { font-size:10px!important; gap:6px; }
+:root[data-theme] body .table-shell .progress-wrap { min-width:0; gap:8px!important; }
+:root[data-theme] body .table-shell .progress-track { width:88px!important; min-width:0; flex:0 0 88px; }
+:root[data-theme] body .table-shell .progress-wrap > span { width:33px!important; font-size:10px!important; line-height:12px; }
+:root[data-theme] body .table-shell .row-menu { width:28px; height:28px; }
+:root[data-theme] body .table-tools .column-menu-trigger { display:grid!important; top:5px; right:6px; }
+/* Keep the full resize target inside its sticky header, where the next
      header cannot cover half of the pointer hit area. */
   :root[data-theme] body .table-shell .column-resize-handle { display:block!important; right:0; width:16px; opacity:1; }
-  :root[data-theme] body .deck-status-rail {
+:root[data-theme] body .deck-status-rail {
     height:46px; min-height:46px!important; padding:0 14px!important; gap:18px;
     margin-top:12px!important; font-size:10px!important; line-height:1;
   }
-  /* The pumpkin/candle ornament already has its own reserved footer gap. */
-  :root[data-theme="halloween"] body .deck-status-rail { margin-top:30px!important; }
-  :root[data-theme="terminal"] body .topbar :is(button,.avatar)::before,
-  :root[data-theme="terminal"] body .topbar :is(button,.avatar)::after,
-  :root[data-theme="terminal"] body .workspace > .search-wrap::before,
-  :root[data-theme="terminal"] body .workspace > .search-wrap::after,
-  :root[data-theme="terminal"] body .table-shell .sort-button::before { content:none!important; }
-  :root[data-theme="terminal"] body .table-shell .sort-button { font-size:inherit!important; }
 }
 @media (min-width:761px) and (max-width:1100px) {
   :root[data-theme] { --deck-stat-height:clamp(124px,16vh,136px); }
@@ -200,12 +191,8 @@
     width:min(330px,calc(100% - 165px))!important; margin-left:0!important; margin-right:0!important;
   }
 }
-
 /* Progress artwork varies in shape; its slot and percentage share a scale. */
 :root[data-theme] body :is(.table-shell,.mobile-transfer,.drawer-progress) .progress-track { height:9px; }
-:root[data-theme="terminal"] body :is(.table-shell,.mobile-transfer,.drawer-progress) .progress-track { height:16px; }
-:root:is([data-theme="christmas"],[data-theme="halloween"]) body :is(.table-shell,.mobile-transfer,.drawer-progress) .progress-track { height:24px!important; }
-
 @media (max-width:760px), (max-width:950px) and (max-height:540px) {
   :root[data-theme] { --deck-stat-label-size:10px; --deck-stat-value-size:clamp(15px,4.6vw,20px); }
   :root[data-theme] body .topbar { min-height:58px!important; }
@@ -256,7 +243,6 @@
 @media (max-width:950px) and (max-height:540px) {
   :root[data-theme] body .workspace .stats-grid { display:none!important; }
 }
-
 /* Reserve a clear center for telemetry; compact seals fit the smaller rows. */
 @media (max-width:760px), (max-width:950px) and (max-height:540px) {
   :root[data-theme] body .stats-grid .stat-card > .theme-detail {

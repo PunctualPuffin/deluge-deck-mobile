@@ -25,7 +25,6 @@
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table .torrent-name { flex:1 1 0%; width:auto!important; min-width:0; max-width:none!important; margin:0; padding:0; text-align:left!important; }
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table .torrent-name strong { text-align:left!important; margin:0; padding:0; }
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table .name-content > :not(.torrent-name) { flex-shrink:0; }
-
 /* Match the fixed-width controls to the space reserved by the column fitter. */
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table:not(.column-measure-table) thead .check-cell {
   width:23px!important;
@@ -33,14 +32,7 @@
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table:not(.column-measure-table) thead th:last-child {
   width:52px!important;
 }
-:root[data-theme="terminal"][data-theme] body .table-shell table.auto-sized-table:not(.column-measure-table) thead .check-cell {
-  width:25px!important;
-}
-:root[data-theme="terminal"][data-theme] body .table-shell table.auto-sized-table:not(.column-measure-table) thead th:last-child {
-  width:20px!important;
-}
 :root[data-theme][data-theme] body .table-shell .row-menu { margin-inline:auto; }
-
 /* Cells take up the space their content needs. Keep numeric units together
    where possible and leave readable padding when a name spans several lines. */
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table:not(.column-measure-table) td[data-column] {
@@ -95,7 +87,6 @@
 :root[data-theme="darkhand"][data-theme] body .table-shell table.auto-sized-table:not(.column-measure-table) td.stacked-progress[data-column="progress"] .progress-wrap > span {
   position:static;
 }
-
 :root[data-theme][data-theme] body .table-shell.compact-columns table.auto-sized-table:not(.column-measure-table) td[data-column] {
   padding-inline:3px!important;
   letter-spacing:0;
@@ -110,10 +101,10 @@
   letter-spacing:0!important;
   text-align:center;
 }
-:root[data-theme][data-theme]:not([data-theme="terminal"]) body .table-shell.compact-columns table.auto-sized-table:not(.column-measure-table) :is(th,td):last-child:not([colspan]) {
+:root[data-theme][data-theme] body .table-shell.compact-columns table.auto-sized-table:not(.column-measure-table) :is(th,td):last-child:not([colspan]) {
   width:36px!important;
 }
-:root[data-theme][data-theme]:not([data-theme="terminal"]) body .table-shell.compact-columns .column-menu-trigger {
+:root[data-theme][data-theme] body .table-shell.compact-columns .column-menu-trigger {
   width:24px!important;
   height:24px!important;
   right:6px!important;
@@ -143,19 +134,4 @@
 :root[data-theme][data-theme] body .table-shell.compact-name .name-content .state-icon svg {
   width:12px;
   height:12px;
-}
-:root[data-theme="terminal"][data-theme] body .table-shell.compact-columns :is(td[data-column], .state-badge, .progress-wrap > span) {
-  font-size:13px!important;
-  line-height:1.2;
-}
-:root[data-theme="terminal"][data-theme] body .table-shell.compact-columns .sort-button {
-  font-size:12px!important;
-  line-height:1.2;
-}
-:root[data-theme="terminal"][data-theme] body .table-shell input[type="checkbox"]::before { white-space:nowrap; }
-
-@media (min-width:761px) and (max-width:1000px) {
-  :root[data-theme]:not([data-theme="terminal"],[data-theme="darkhand"]) body .app-shell:not(.sidebar-collapsed) {
-    --deck-sidebar-size:182px;
-  }
 }
