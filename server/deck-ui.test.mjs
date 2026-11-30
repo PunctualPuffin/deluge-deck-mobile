@@ -946,3 +946,18 @@ test('keep me signed in: remembered password restores sessions and sign-out forg
   assert.match(ui, /Date\.now\(\) - lastSilentSignIn\.current > 60000/);
   assert.doesNotMatch(ui, /setTelemetryHistory/);
 });
+
+test('Deck mounts once: registered with Deluge Web and guarded against re-run bundles', async () => {
+  const [ui, bootstrap] = await Promise.all([
+    source(),
+    readFile(path.join(root, 'plugin/deluge_deck/data/deluge-deck-plugin.js'), 'utf8'),
+  ]);
+  assert.match(bootstrap, /Deluge\.registerPlugin\('DelugeDeck', window\.Ext\.extend\(Deluge\.Plugin, \{ name: 'DelugeDeck', onEnable\(\) \{\}, onDisable\(\) \{\} \}\)\)/);
+  assert.match(bootstrap, /!Deluge\.hasPlugin\?\.\('DelugeDeck'\)/);
+  assert.match(ui, /if \(root\.dataset\.deckMounted\) return;\s*root\.dataset\.deckMounted = 'true';/);
+});
+
+test('phone torrent rows show the tracker icon before the name', async () => {
+  const ui = await source();
+  assert.match(ui, /<strong className="mobile-transfer-name">\{t\.tracker_host && <TrackerFavicon host=\{t\.tracker_host\} \/>\}\{t\.name\}<\/strong>/);
+});

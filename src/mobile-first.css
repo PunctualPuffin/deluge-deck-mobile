@@ -183,6 +183,10 @@ html.deluge-deck-hosted #deluge-deck-root { background:#0d1014; overscroll-behav
     display:block!important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     -webkit-line-clamp:unset!important; color:var(--text); font:600 13.5px/1.3 Deck Inter,system-ui,sans-serif!important;
   }
+  :root[data-theme="darkhand"][data-theme] body .mobile-transfer-name :is(img,.tracker-favicon-small) {
+    display:inline-grid; place-items:center; width:14px!important; height:14px!important; margin:0 6px 0 0!important; vertical-align:-2px; border-radius:3px; flex:none;
+  }
+  :root[data-theme="darkhand"][data-theme] body .mobile-transfer-name .tracker-favicon-fallback svg { width:12px; height:12px; color:var(--muted); }
   :root[data-theme="darkhand"][data-theme] body .mobile-transfer-bar { display:block; flex:none; align-self:stretch; width:100%; height:3px; border-radius:2px; background:var(--surface-3); overflow:hidden; }
   :root[data-theme="darkhand"][data-theme] body .mobile-transfer-bar > i { display:block; height:100%; border-radius:inherit; background:var(--cyan); transition:width .4s ease; }
   :root[data-theme="darkhand"][data-theme] body .mobile-transfer-bar.seeding > i { background:var(--violet); }

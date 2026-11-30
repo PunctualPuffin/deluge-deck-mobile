@@ -1,3 +1,8 @@
+## 1.1.9 — single load, tracker icons on phones
+
+- Fix the app loading twice: Deluge Web re-downloads and re-runs the scripts of any enabled web plugin not registered with its UI on every daemon connection, which mounted a second copy of Deck right after load. Deck now registers itself with Deluge Web, and never mounts twice into the same root.
+- Phone torrent rows show the tracker's icon before the name.
+
 ## 1.1.8 — stay signed in
 
 - "Keep me signed in on this device" (on by default) remembers the Web password in this browser and signs back in silently whenever Deluge's session has expired, at launch or while the app is open (at most once a minute). The password is stored in plain text in the browser's storage; Log out or a rejected password forgets it.

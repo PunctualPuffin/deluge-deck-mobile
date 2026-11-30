@@ -6,6 +6,16 @@ window.__DELUGE_DECK_BRIDGE_READY__ = true;
 // mount turn; later additions are limited to a LoginWindow with a login marker
 // and its ExtJS mask, never generic native dialogs such as Preferences.
 window.__DELUGE_DECK_PLUGIN__ = true;
+// Deluge Web's UI (UI.js onConnect -> onGotPlugins) downloads and re-runs the
+// scripts of every enabled web plugin that is not registered with it, on every
+// daemon connection. That re-ran Deck's bundle and mounted a second copy of the
+// app right after load. Registering a no-op plugin before Ext.onReady makes
+// deluge.ui.initialize() create it, so onGotPlugins skips Deck.
+try {
+  const Deluge = window.Deluge;
+  if (Deluge?.registerPlugin && Deluge.Plugin && window.Ext?.extend && !Deluge.hasPlugin?.('DelugeDeck'))
+    Deluge.registerPlugin('DelugeDeck', window.Ext.extend(Deluge.Plugin, { name: 'DelugeDeck', onEnable() {}, onDisable() {} }));
+} catch { /* Deck still works; Deluge may just reload its scripts once. */ }
 window.__DELUGE_DECK_ROOT_ID__ = 'deluge-deck-root';
 window.__DELUGE_DECK_OVERLAY_ROOT_ID__ = 'deluge-deck-viewport-overlay';
 document.documentElement.classList.add('deluge-deck-hosted');

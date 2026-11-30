@@ -1694,7 +1694,7 @@ function MobileTorrentList({ torrents, selected, setSelected, onOpen, onMenu, lo
           return <li data-virtual-index={index} data-virtual-hash={t.hash} key={t.hash} onKeyDown={event => rows.tabAcrossBoundary(event, index, 'button.row-menu', selectMode ? 'input' : '.mobile-transfer-open')} className={`mobile-transfer ${selected.has(t.hash) ? 'selected' : ''}`}>
           {selectMode && <label className="mobile-row-select"><input type="checkbox" aria-label={`Select ${t.name}`} checked={selected.has(t.hash)} onChange={() => toggle(t.hash)} /></label>}
           <button className="mobile-transfer-open" aria-label={selectMode ? `Select ${t.name}` : `Open details for ${t.name}`} onKeyDown={event => rows.navigate(event, index, '.mobile-transfer-open')} onClick={() => (selectMode ? toggle(t.hash) : onOpen(t))}>
-            <strong className="mobile-transfer-name">{t.name}</strong>
+            <strong className="mobile-transfer-name">{t.tracker_host && <TrackerFavicon host={t.tracker_host} />}{t.name}</strong>
             <span className={`mobile-transfer-bar ${key}${progress >= 99.95 ? ' complete' : ''}`} role="progressbar" aria-label="Transfer progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><i style={{ width: `${progress}%` }} /></span>
             <span className="mobile-transfer-meta">
               <span className="mobile-transfer-status"><span className={`state-badge ${key}`}><i />{t.state}</span>{progress < 99.95 && <span>{progress.toFixed(progress % 1 ? 1 : 0)}%</span>}{!down && !up && <span>{formatBytes(t.total_size)}</span>}</span>
@@ -5674,6 +5674,10 @@ const mount = () => {
     return;
   }
   mounted = true;
+  // The hosted bundle can be executed again by Deluge Web (a fresh module scope,
+  // so `mounted` resets); the marker on the root element survives that.
+  if (root.dataset.deckMounted) return;
+  root.dataset.deckMounted = 'true';
   document.documentElement.dataset.theme = 'darkhand';
   installStandaloneClass();
   preventIOSFocusZoom();
