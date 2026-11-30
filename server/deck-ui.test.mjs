@@ -385,7 +385,7 @@ test('torrent details show connected and total seed and peer counts', async () =
   const ui = await source();
   assert.match(ui, /Detail\s+label="Seeds"\s+value=\{swarmCount\(torrent\.num_seeds, torrent\.total_seeds\)\}/);
   assert.match(ui, /Detail\s+label="Peers"\s+value=\{swarmCount\(torrent\.num_peers, torrent\.total_peers\)\}/);
-  assert.match(ui, /connected · \$\{Number\(total\) \|\| 0\} total/);
+  assert.match(ui, /connected · \$\{known \? Number\(total\) \|\| 0 : '—'\} total/);
 });
 
 test('torrent details show total uploaded data', async () => {
@@ -873,4 +873,12 @@ test('add torrent dialog prefills the daemon default download folder', async () 
   const ui = await source();
   assert.match(ui, /rpc\('core\.get_config'\)[\s\S]*config\?\.download_location[\s\S]*!pathEdited\.current\) setPath\(location\)/);
   assert.match(ui, /pathEdited\.current = true; setPath\(event\.target\.value\)/);
+});
+
+test('phone filter chip rows scroll sideways and reveal the selected chip', async () => {
+  const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/mobile-first.css'), 'utf8')]);
+  assert.match(css, /\.workspace \.tracker-chips \{[\s\S]*overflow-x:auto!important; overflow-y:hidden!important; width:auto!important;/);
+  assert.match(ui, /function useRevealPressedChip\(rowRef, selectedKey\)/);
+  assert.match(ui, /className="mobile-library-filters" aria-label="Torrent filters" ref=\{stateChipsRef\}/);
+  assert.match(ui, /className="tracker-chips" aria-label="Filter by tracker" ref=\{rowRef\}/);
 });

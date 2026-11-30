@@ -38,7 +38,9 @@ ensureMeta('msapplication-TileColor', '#0d1014');
 ensureMeta('color-scheme', 'dark');
 ensureMeta('mobile-web-app-capable', 'yes');
 ensureMeta('apple-mobile-web-app-capable', 'yes');
-ensureMeta('apple-mobile-web-app-status-bar-style', 'black-translucent');
+// Opaque, not black-translucent: with a translucent status bar iOS clips
+// position:fixed layers one status-bar height short of the screen bottom.
+ensureMeta('apple-mobile-web-app-status-bar-style', 'black');
 ensureMeta('apple-mobile-web-app-title', 'Deluge');
 document.head.querySelectorAll('link[rel="apple-touch-icon-precomposed"]').forEach((link) => link.remove());
 ensureLink('apple-touch-icon', deckResource('pwa/apple-touch-icon.png'));

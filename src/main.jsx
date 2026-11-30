@@ -65,6 +65,7 @@ import { saveDaemonConfig, assertRemovalResult, torrentOptionConfig, assertTorre
 import { storage as localStorage } from './app/storage.js';
 import { APP_VERSION } from './app/version.js';
 import { REFRESH_OPTIONS } from './app/refresh-options.js';
+import { installStandaloneClass } from './app/ios-viewport.js';
 import { TorrentNetworkDetails } from './app/TorrentNetworkDetails.jsx';
 import { DarkhandOverview, DarkhandSwitches, DarkhandDetails } from './app/Darkhand.jsx';
 import './styles.css';
@@ -273,11 +274,26 @@ function DelugeDrop({ size = 28 }) {
     </svg>
   );
 }
+// Keep the selected chip of a horizontally scrolling chip row in view, e.g. a
+// saved "Paused" filter that would otherwise start off-screen on a phone.
+function useRevealPressedChip(rowRef, selectedKey) {
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    const chip = row?.querySelector('[aria-pressed="true"]');
+    if (!row || !chip || row.scrollWidth <= row.clientWidth) return;
+    const rowBox = row.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    if (chipBox.left >= rowBox.left && chipBox.right <= rowBox.right) return;
+    row.scrollLeft += chipBox.left + chipBox.width / 2 - (rowBox.left + rowBox.width / 2);
+  }, [rowRef, selectedKey]);
+}
 function TrackerChips({ trackers, value, onChange }) {
+  const rowRef = useRef(null);
+  useRevealPressedChip(rowRef, `${value}:${trackers.length}`);
   if (trackers.length < 2 && value === 'all') return null;
   const items = value !== 'all' && !trackers.some(([host]) => host === value) ? [...trackers, [value, 0]] : trackers;
   return (
-    <nav className="tracker-chips" aria-label="Filter by tracker">
+    <nav className="tracker-chips" aria-label="Filter by tracker" ref={rowRef}>
       <button aria-pressed={value === 'all'} onClick={() => onChange('all')}>
         <Network size={13} /><span>All trackers</span>
       </button>
@@ -2340,7 +2356,9 @@ function CommandPalette({
   );
 }
 function swarmCount(connected, total) {
-  return `${Number(connected) || 0} connected · ${Number(total) || 0} total`;
+  // Deluge reports -1 when the tracker has not told it the swarm size yet.
+  const known = Number(total) >= 0;
+  return `${Number(connected) || 0} connected · ${known ? Number(total) || 0 : '—'} total`;
 }
 function pieceCount(value) {
   const count = Number(value);
@@ -5080,6 +5098,8 @@ function App() {
     [torrents, filter, trackerFilter, search],
   );
   const trackers = useMemo(() => countTrackers(torrents), [torrents]);
+  const stateChipsRef = useRef(null);
+  useRevealPressedChip(stateChipsRef, `${filter}:${mobileLayout}:${connected}`);
   useLayoutEffect(() => {
     setSelected(current => {
       if (!current.size) return current;
@@ -5320,7 +5340,7 @@ function App() {
               </div>
               <button className="primary-button mobile-add-torrent" onClick={() => setAddFiles([])}><Plus size={17} />Add torrent</button>
             </div>
-            <nav className="mobile-library-filters" aria-label="Torrent filters">
+            <nav className="mobile-library-filters" aria-label="Torrent filters" ref={stateChipsRef}>
               {[
                 ['all', 'All'], ['active', 'Active'], ['downloading', 'Downloading'],
                 ['seeding', 'Seeding'], ['paused', 'Paused'],
@@ -5584,6 +5604,7 @@ const mount = () => {
   }
   mounted = true;
   document.documentElement.dataset.theme = 'darkhand';
+  installStandaloneClass();
   createRoot(root).render(<App />);
 };
 if (document.readyState === 'loading')

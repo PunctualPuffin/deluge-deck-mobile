@@ -1,3 +1,15 @@
+## 1.1.2 — scrollable state filters on phones
+
+- The state filter chips (All, Active, Downloading, Seeding, Paused) now scroll sideways like the tracker chips; an upstream rule had locked them in place, hiding Paused off-screen.
+- The selected filter chip scrolls into view when the app opens.
+- Show "—" instead of Deluge's -1 placeholder for unknown swarm totals in torrent details.
+
+## 1.1.1 — iPhone home-screen fixes
+
+- Use an opaque status bar for the home-screen app. With the translucent one, iOS clipped every fixed layer one status-bar height short, cutting off the details sheet, the torrent list and the add button. Re-add the app to the home screen to pick this up.
+- Remove the frosted blur from the phone app bar; newer iOS drew it over the details sheet's header.
+- Draw the thin progress bars in Safari, whose button styles collapsed them to zero width.
+
 ## 1.1.0 — Darkhand-only, phone-first fork
 
 - Fork from micro23/deluge-deck 1.0.105 with fresh history; eggs and generated bundles are no longer committed (repository 881 MB → 7 MB, egg 7 MB → 0.5 MB).
