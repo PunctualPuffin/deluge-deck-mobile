@@ -1,0 +1,38 @@
+node_modules/
+.dream-loop/
+.deluge-test/
+.egg-cache/
+dist/
+.DS_Store
+*.log
+build/
+*.egg-info/
+
+# Local credentials, runtime data, and browser captures must stay private.
+.env
+.env.*
+!.env.example
+.npmrc
+.netrc
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.pem
+*.key
+*.p12
+*.pfx
+cookies*.txt
+cookies*.json
+*.har
+*.torrent
+*.fastresume
+.deluge/
+
+# Build outputs: eggs and generated plugin bundles are rebuilt by `npm run build:plugin`.
+plugin/dist/
+plugin/deluge_deck/data/*
+!plugin/deluge_deck/data/deluge-deck-plugin.js
+
+# Local Docker test environment state.
+docker/state/

@@ -1,0 +1,195 @@
+/* Material and layout finish for the six dashboard palettes that do not use
+   the compact seasonal layout. Every rule stays inside its own theme. */
+@media (min-width:761px) and (min-height:541px) {
+  :root:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"],[data-theme="st-patricks"]) .stats-grid .stat-card {
+    min-width:0;
+    min-height:176px;
+    border:1px solid var(--core-border)!important;
+    background:var(--core-card)!important;
+    box-shadow:var(--core-card-shadow)!important;
+    backdrop-filter:blur(18px) saturate(1.13);
+  }
+  :root:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"],[data-theme="st-patricks"]) .stats-grid .stat-card::after {
+    content:"";
+    position:absolute;
+    inset:7px;
+    border:1px solid var(--core-inner-border);
+    border-radius:calc(var(--theme-radius) - 5px);
+    pointer-events:none;
+  }
+  :root:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"],[data-theme="st-patricks"]) .stats-grid .stat-card>.stat-icon {
+    width:37px;
+    height:37px;
+    border:1px solid var(--core-icon-border);
+    border-radius:11px;
+    background:var(--core-icon-bg);
+    box-shadow:inset 0 1px 0 #ffffff24,0 4px 13px var(--core-icon-shadow);
+  }
+  :root:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"],[data-theme="st-patricks"]) .stats-grid .stat-card>.stat-spark {
+    width:min(68%,188px);
+    height:32px;
+    margin:0 auto;
+    opacity:.88;
+  }
+  :root:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"],[data-theme="st-patricks"]) .table-shell {
+    position:relative;
+    border:1px solid var(--core-border)!important;
+    background:var(--core-table)!important;
+    box-shadow:var(--core-table-shadow)!important;
+  }
+  :root:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"],[data-theme="st-patricks"]) .table-shell th {
+    background:var(--core-head)!important;
+    border-bottom:2px solid var(--core-border)!important;
+  }
+  :root:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"],[data-theme="st-patricks"]) .deck-status-rail {
+    border-color:var(--core-border)!important;
+    background:var(--core-rail)!important;
+    box-shadow:var(--core-rail-shadow)!important;
+  }
+}
+
+/* Midnight: frosted operator glass, a crisp cyan edge and restrained radar. */
+:root[data-theme="dark"] {
+  --core-border:#777b9d;
+  --core-inner-border:#c3b4ff2b;
+  --core-card:radial-gradient(ellipse at 50% -10%,#8274c22b,transparent 70%),linear-gradient(155deg,#242638e8,#191b2bf2 62%,#141625f4);
+  --core-card-shadow:inset 0 1px 0 #ded8ff38,inset 0 -14px 30px #09091378,0 12px 24px #09091399;
+  --core-icon-border:#aaa0d65e;
+  --core-icon-bg:linear-gradient(150deg,#51466f,#302b4e);
+  --core-icon-shadow:#ad8de836;
+  --core-table:linear-gradient(180deg,#191b2b,#151725 38%,#111320);
+  --core-table-shadow:inset 0 1px 0 #ded8ff2e,0 18px 38px #090913ad;
+  --core-head:linear-gradient(180deg,#292b40,#202236);
+  --core-rail:linear-gradient(90deg,#23253a,#17192a 70%,#22243a);
+  --core-rail-shadow:inset 0 1px 0 #c3b4ff27,0 8px 21px #0909137d;
+}
+:root[data-theme="dark"] .stats-grid .stat-card { border-radius:9px!important; }
+:root[data-theme="dark"] .table-shell { border-radius:10px!important; }
+:root[data-theme="dark"] .table-shell tbody tr:nth-child(even) td { background:#69d5df07; }
+
+/* Paper: quiet editorial surfaces with blue ink and a pale brass detail. */
+:root[data-theme="light"] {
+  --core-border:#aa8268;
+  --core-inner-border:#ffffffdd;
+  --core-card:linear-gradient(155deg,#fff9efed,#f8eddeea 62%,#edddc9ed);
+  --core-card-shadow:inset 0 1px 0 #fff,inset 0 -12px 25px #d8bda25c,0 13px 27px #694b3825;
+  --core-icon-border:#bd9a7f80;
+  --core-icon-bg:linear-gradient(145deg,#f8ecda,#e8d3ba);
+  --core-icon-shadow:#9e63452a;
+  --core-table:linear-gradient(180deg,#fff9ee 0%,#f9efdf 52%,#f1e3cf 100%);
+  --core-table-shadow:inset 0 1px 0 #fff,0 16px 30px #694b3830;
+  --core-head:linear-gradient(180deg,#fffaf0,#ead8c1);
+  --core-rail:linear-gradient(90deg,#fff8ebef,#f0dfc9ef 68%,#fff4e4ee);
+  --core-rail-shadow:inset 0 1px 0 #fff,0 9px 20px #694b3824;
+}
+:root[data-theme="light"] .stats-grid .stat-card span,
+:root[data-theme="light"] .table-shell th { font-family:Georgia,serif; letter-spacing:.025em; }
+:root[data-theme="light"] .table-shell tbody td { border-bottom-color:#b9ced0!important; }
+
+/* Ocean: deep glass, refracted light and a sonar trace under the list. */
+:root[data-theme="ocean"] {
+  --core-border:#4c9d9a;
+  --core-inner-border:#73e3bd26;
+  --core-card:radial-gradient(ellipse at 50% -20%,#4dd5ad37,transparent 72%),linear-gradient(155deg,#104456f0,#0b3545f2 60%,#072a39f7);
+  --core-card-shadow:inset 0 1px 0 #b9ffdf52,inset 0 -14px 25px #010e1a88,0 14px 29px #001525aa;
+  --core-icon-border:#79d6bd77;
+  --core-icon-bg:linear-gradient(145deg,#267769,#124f4b);
+  --core-icon-shadow:#28b99d56;
+  --core-table:linear-gradient(180deg,#082632,#0a2d38 46%,#06212e);
+  --core-table-shadow:inset 0 1px 0 #b9ffdf32,0 18px 38px #00121fc2;
+  --core-head:linear-gradient(180deg,#145347,#0c3d3c);
+  --core-rail:linear-gradient(90deg,#0d403e,#092f38 68%,#104548);
+  --core-rail-shadow:inset 0 1px 0 #a5ffe034,0 8px 24px #00121d9c;
+}
+:root[data-theme="ocean"] .stats-grid .stat-card { border-radius:22px!important; }
+:root[data-theme="ocean"] .stats-grid .stat-card::after { border-radius:16px; }
+:root[data-theme="ocean"] .table-shell { border-radius:17px!important; }
+:root[data-theme="ocean"] .table-shell tbody tr:nth-child(even) td { background:#64cde80b; }
+
+/* Forest: botanical parchment and a moss ink edge. */
+:root[data-theme="forest"] {
+  --core-border:#829a66;
+  --core-inner-border:#f2f4d9ce;
+  --core-card:radial-gradient(ellipse at 0 0,#71874edc,transparent 55%),linear-gradient(155deg,#29483aed,#203d32ed 62%,#172f28ef);
+  --core-card-shadow:inset 0 1px 0 #e8efc8,inset 0 -14px 26px #08181057,0 13px 27px #0818106d;
+  --core-icon-border:#a9bb7c;
+  --core-icon-bg:linear-gradient(145deg,#546d43,#344e39);
+  --core-icon-shadow:#132e202c;
+  --core-table:linear-gradient(180deg,#19372e 0%,#18342b 52%,#122c26 100%);
+  --core-table-shadow:inset 0 1px 0 #d2df8d33,0 17px 31px #0818105d;
+  --core-head:linear-gradient(180deg,#315344,#233f35);
+  --core-rail:linear-gradient(90deg,#214237,#172f29 68%,#27473a);
+  --core-rail-shadow:inset 0 1px 0 #d2df8d33,0 8px 22px #08181052;
+}
+:root[data-theme="forest"] .stats-grid .stat-card { border-left:3px solid #3c875d!important; }
+:root[data-theme="forest"] .stats-grid .stat-card::after { border-left:0; }
+:root[data-theme="forest"] .stats-grid .stat-card span { font-family:Georgia,serif; font-size:12px; }
+:root[data-theme="forest"] .table-shell { border-radius:18px!important; }
+:root[data-theme="forest"] .table-shell tbody tr:nth-child(even) td { background:#77a4640d; }
+
+/* Sunset: warm glass on a blue twilight base. */
+:root[data-theme="sunset"] {
+  --core-border:#bd8d9c;
+  --core-inner-border:#ffd6be30;
+  --core-card:radial-gradient(ellipse at 65% -20%,#ff916950,transparent 70%),linear-gradient(150deg,#344565ef,#2d3154f0 57%,#33223eea);
+  --core-card-shadow:inset 0 1px 0 #ffe5ce4a,inset 0 -15px 27px #140d2877,0 14px 28px #100b239d;
+  --core-icon-border:#e7acaa70;
+  --core-icon-bg:linear-gradient(145deg,#9c657e,#604d7b);
+  --core-icon-shadow:#ef857557;
+  --core-table:linear-gradient(180deg,#20253d 0%,#22253c 52%,#191b30 100%);
+  --core-table-shadow:inset 0 1px 0 #ffdbc138,0 18px 34px #120d2799;
+  --core-head:linear-gradient(90deg,#51466c,#704966 56%,#524264);
+  --core-rail:linear-gradient(90deg,#2e3654eb,#47324feb 60%,#3a2b49eb);
+  --core-rail-shadow:inset 0 1px 0 #ffd8bf39,0 8px 22px #130e277a;
+}
+:root[data-theme="sunset"] .stats-grid .stat-card { border-top:2px solid #f1ab97!important; }
+:root[data-theme="sunset"] .stats-grid .stat-card::after { border-top:0; }
+:root[data-theme="sunset"] .table-shell tbody tr:nth-child(even) td { background:#ffb29508; }
+
+/* St. Patrick's: emerald enamel and champagne gold, distinct from Forest. */
+:root[data-theme="st-patricks"] {
+  --core-border:#a7894c;
+  --core-inner-border:#d7ba734f;
+  --core-card:radial-gradient(ellipse at 50% -15%,#42a66e6b,transparent 72%),linear-gradient(155deg,#145c3e,#0b422e 63%,#073524);
+  --core-card-shadow:inset 0 1px 0 #dcf4d364,inset 0 -13px 28px #001d1499,0 15px 27px #153b2470;
+  --core-icon-border:#d5b871a6;
+  --core-icon-bg:linear-gradient(145deg,#c4a760,#856b34);
+  --core-icon-shadow:#061e1580;
+  --core-table:linear-gradient(180deg,#fffef3 0%,#f7faec 52%,#eff3e3 100%);
+  --core-table-shadow:inset 0 1px 0 #fff,0 17px 31px #173b2869;
+  --core-head:linear-gradient(180deg,#e7f1d6,#d2e2bb);
+  --core-rail:linear-gradient(90deg,#e8f3dbef,#fffcefef 70%,#e6efdbef);
+  --core-rail-shadow:inset 0 1px 0 #fff,0 8px 23px #24472c4d;
+}
+:root[data-theme="st-patricks"] .stats-grid .stat-card { border-radius:13px!important; border-bottom:3px solid #d0b46f!important; }
+:root[data-theme="st-patricks"] .stats-grid .stat-card span,
+:root[data-theme="st-patricks"] .stats-grid .stat-card strong,
+:root[data-theme="st-patricks"] .stats-grid .stat-card small { color:#fff8e6!important; text-shadow:0 1px 2px #022216; }
+:root[data-theme="st-patricks"] .stats-grid .stat-card>.stat-icon { color:#113a25!important; }
+:root[data-theme="st-patricks"] .stats-grid .stat-card>.stat-icon svg { stroke:#113a25!important; }
+:root[data-theme="st-patricks"] .stats-grid .stat-card>.stat-spark polyline { stroke:#e9d189!important; }
+:root[data-theme="st-patricks"] .stats-grid .stat-card>.stat-spark polygon { fill:#d8bd7140!important; }
+:root[data-theme="st-patricks"] .table-shell { border-radius:15px!important; }
+:root[data-theme="st-patricks"] .table-shell tbody tr:nth-child(even) td { background:#c6d6a719; }
+:root[data-theme="st-patricks"] .nav-item.active { box-shadow:inset 3px 0 #b99854,0 8px 20px #1d583030!important; }
+
+@media (max-width:760px), (max-width:950px) and (max-height:540px) {
+  :root[data-theme="dark"] body .topbar { border-bottom:2px solid #45b3bd!important; }
+  :root[data-theme="light"] body .topbar { border-bottom:2px solid #7a9aa4!important; }
+  :root[data-theme="ocean"] body .topbar { border-bottom:2px solid #59adc5!important; }
+  :root[data-theme="forest"] body .topbar { border-bottom:2px solid #639665!important; }
+  :root[data-theme="sunset"] body .topbar { border-bottom:2px solid #e1a18e!important; }
+  :root[data-theme="st-patricks"] body .topbar { border-bottom:2px solid #ad8d4b!important; }
+  :root[data-theme="st-patricks"] body .mobile-transfers { border-color:#9c854f; }
+  :root[data-theme="st-patricks"] body .mobile-list-toolbar { background:#e2edcd; border-color:#9c854f; }
+  :root[data-theme="st-patricks"] body .stats-grid .stat-card span,
+  :root[data-theme="st-patricks"] body .stats-grid .stat-card strong {
+    color:#173d29!important;
+    text-shadow:none!important;
+  }
+}
+
+/* Torrent data takes priority over decorative table watermarks at every size. */
+:root:is([data-theme="dark"],[data-theme="light"],[data-theme="ocean"],[data-theme="forest"],[data-theme="sunset"],[data-theme="st-patricks"]) .table-shell::after {
+  content:none!important;
+}

@@ -1,0 +1,71 @@
+/* Preview colors belong to their candidate theme, independent of the active palette. */
+.theme-popover { width: min(440px, calc(100vw - 24px)); display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; padding: 16px; border-radius: 18px; max-height: min(78dvh,720px); overscroll-behavior: contain; }
+.theme-gallery-heading { grid-column: 1/-1; padding: 4px 2px 10px; }
+.theme-gallery-heading>span { display:block; color:var(--cyan); font-size:9px; letter-spacing:.16em; font-weight:800; }
+.theme-gallery-heading>strong { display:block; margin-top:8px; color:var(--text); font-size:20px; letter-spacing:-.04em; }
+.theme-gallery-heading>p { margin:6px 0 0; color:var(--muted); font-size:11px; }
+.theme-popover .theme-gallery-option { display:flex; position:relative; flex-direction:column; align-items:stretch; gap:0; padding:5px; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface-2); }
+.theme-popover .theme-gallery-option:hover { border-color:var(--cyan); }
+.theme-popover .theme-gallery-option.active { border-color:var(--cyan); background:var(--cyan-soft); }
+.theme-popover .theme-gallery-option:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+.theme-gallery-option>svg:last-child { position:absolute; top:12px; right:12px; padding:3px; width:22px; height:22px; border-radius:50%; color:var(--accent-fg)!important; background:var(--cyan); }
+.theme-gallery-caption { padding:9px 6px 7px; }
+.theme-gallery-caption strong { display:block; color:var(--text); font-size:12px; }
+.theme-gallery-caption small { display:block; margin-top:4px; color:var(--muted); font-size:10px; line-height:1.5; min-height:30px; }
+/* Actual dashboard captures from the fictional demo library. The candidate
+   image remains independent of the currently selected theme. */
+.theme-preview { display:block; width:100%; height:auto; aspect-ratio:1456 / 900; flex:none; padding:0; border:1px solid #ffffff20; border-radius:7px; background-position:center; background-size:cover; background-repeat:no-repeat; }
+.theme-preview.dark { background-image:url('./assets/theme-previews/dark-optimized.webp'); }
+.theme-preview.light { background-image:url('./assets/theme-previews/light-optimized.webp'); }
+.theme-preview.ocean { background-image:url('./assets/theme-previews/ocean-optimized.webp'); }
+.theme-preview.forest { background-image:url('./assets/theme-previews/forest-optimized.webp'); }
+.theme-preview.sunset { background-image:url('./assets/theme-previews/sunset-optimized.webp'); }
+.theme-preview.christmas { background-image:url('./assets/theme-previews/christmas-optimized.webp'); }
+.theme-preview.halloween { background-image:url('./assets/theme-previews/halloween-optimized.webp'); }
+.theme-preview.valentine { background-image:url('./assets/theme-previews/valentine-optimized.webp'); }
+.theme-preview.st-patricks { background-image:url('./assets/theme-previews/st-patricks-optimized.webp'); }
+.theme-preview.independence { background-image:url('./assets/theme-previews/independence-optimized.webp'); }
+.theme-preview.new-year { background-image:url('./assets/theme-previews/new-year-optimized.webp'); }
+.theme-preview.terminal { background-image:url('./assets/theme-previews/terminal-optimized.webp'); }
+.theme-preview.yankees { background-image:url('./assets/theme-previews/yankees-optimized.webp'); }
+.theme-preview.giants { background-image:url('./assets/theme-previews/giants-optimized.webp'); }
+.theme-preview.mets { background-image:url('./assets/theme-previews/mets-optimized.webp'); }
+.theme-preview.knicks { background-image:url('./assets/theme-previews/knicks-optimized.webp'); }
+.theme-preview.dodgers { background-image:url('./assets/theme-previews/dodgers-optimized.webp'); }
+.theme-preview.red-sox { background-image:url('./assets/theme-previews/red-sox-optimized.webp'); }
+.theme-preview.blue-jays { background-image:url('./assets/theme-previews/blue-jays-optimized.webp'); }
+.theme-preview.cubs { background-image:url('./assets/theme-previews/cubs-optimized.webp'); }
+.theme-preview.lakers { background-image:url('./assets/theme-previews/lakers-optimized.webp'); }
+.theme-preview.warriors { background-image:url('./assets/theme-previews/warriors-optimized.webp'); }
+.theme-preview.bulls { background-image:url('./assets/theme-previews/bulls-optimized.webp'); }
+.theme-preview.cavaliers { background-image:url('./assets/theme-previews/cavaliers-optimized.webp'); }
+.theme-preview.heat { background-image:url('./assets/theme-previews/heat-optimized.webp'); }
+.theme-preview.cowboys { background-image:url('./assets/theme-previews/cowboys-optimized.webp'); }
+.theme-preview.eagles { background-image:url('./assets/theme-previews/eagles-optimized.webp'); }
+.theme-preview.patriots { background-image:url('./assets/theme-previews/patriots-optimized.webp'); }
+.theme-preview.chiefs { background-image:url('./assets/theme-previews/chiefs-optimized.webp'); }
+.theme-preview.steelers { background-image:url('./assets/theme-previews/steelers-optimized.webp'); }
+.theme-preview.rangers { background-image:url('./assets/theme-previews/rangers-optimized.webp'); }
+.theme-preview.blackhawks { background-image:url('./assets/theme-previews/blackhawks-optimized.webp'); }
+.theme-preview.penguins { background-image:url('./assets/theme-previews/penguins-optimized.webp'); }
+.theme-preview.bruins { background-image:url('./assets/theme-previews/bruins-optimized.webp'); }
+.theme-preview.maple-leafs { background-image:url('./assets/theme-previews/maple-leafs-optimized.webp'); }
+.theme-preview.canadiens { background-image:url('./assets/theme-previews/canadiens-optimized.webp'); }
+.theme-gallery-heading { position:sticky; top:-16px; z-index:2; margin:-4px -4px 0; padding:12px 6px; background:var(--surface); border-bottom:1px solid var(--line); }
+.theme-gallery-caption { font-family:system-ui,sans-serif; }
+.theme-category { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.theme-category-heading { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; margin-top:8px; padding:7px 2px; border-bottom:1px solid var(--line); color:var(--text); font:700 12px/1.4 system-ui,sans-serif; }
+.theme-category-heading>span { color:var(--muted); font-size:10px; font-weight:500; }
+.theme-subcategory { grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.theme-sport-heading { grid-column:1/-1; display:flex; justify-content:space-between; padding:7px 2px 0; color:var(--muted); font:600 11px/1.4 system-ui,sans-serif; }
+.theme-sport-heading>span { font-size:10px; font-weight:500; }
+.connection-recovery { display:flex; align-items:center; gap:12px; margin-bottom:20px; padding:14px 16px; border:1px solid var(--amber); border-radius:12px; color:var(--amber); background:var(--surface); }
+.connection-recovery>div { flex:1; min-width:0; }
+.connection-recovery strong { display:block; font-size:13px; }
+.connection-recovery span { display:block; margin-top:4px; color:var(--muted); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+.connection-recovery>svg { flex:none; }
+@media(max-width:480px) { .connection-recovery { flex-wrap:wrap; } .connection-recovery .secondary-button { margin-left:30px; } }
+@media(max-width:760px) { .theme-menu .theme-popover { position:fixed; top:66px; left:12px; right:12px; width:auto; max-height:calc(100dvh - 82px); padding:12px; } }
+@media(prefers-reduced-motion:no-preference) { .theme-gallery-option { transition:border-color .15s,background .15s; } }
+
+.theme-preview.darkhand { background-image:url("./assets/theme-previews/darkhand-optimized.webp"); }

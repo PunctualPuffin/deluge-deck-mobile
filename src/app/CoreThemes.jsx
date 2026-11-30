@@ -1,0 +1,69 @@
+import React from 'react';
+import { ForestMasthead } from './ForestTheme.jsx';
+import { OceanIdentity, OceanMasthead } from './OceanMasthead.jsx';
+import { PaperIdentity } from './PaperMasthead.jsx';
+import { SunsetMasthead } from './SunsetMasthead.jsx';
+
+export const CORE_THEMES = { dark:'Midnight', light:'Paper', ocean:'Ocean', forest:'Forest', sunset:'Sunset' };
+
+export function CoreMark({ theme, className = '' }) {
+  const drawing = {
+    dark:<><path d="M28 5A17 17 0 1 0 36 31 16 16 0 0 1 28 5Z" /><path d="M35 7v8m-4-4h8M17 5v4m-2-2h4" /></>,
+    light:<><path d="M8 7h19l8 8v23H8Zm19 0v8h8M14 22h15m-15 6h15m-15 6h9" /><path d="M4 12v30h26" /></>,
+    ocean:<><path d="M3 21c7-12 15-12 22 0 7 12 14 12 17 6M3 29c7-12 15-12 22 0 7 12 14 12 17 6M10 13c6-6 12-6 18 0" /></>,
+    forest:<><path d="M9 35C-1 14 18 5 36 6c3 20-7 33-27 29ZM9 35 30 12M16 27l-1-11m8 3 11 1M9 35l-5 7" /></>,
+    sunset:<><path d="M9 23a13 13 0 0 1 26 0M3 23h38M7 29h30M11 35h22M16 41h12M22 2v4M5 8l4 4m26 0 4-4" /></>,
+  }[theme];
+  return <svg className={`core-mark ${className}`} viewBox="0 0 44 44" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{drawing}</svg>;
+}
+
+const coreIdentities = { light: PaperIdentity, ocean: OceanIdentity };
+
+export function CoreIdentity({ theme, compact = false, fallback = null }) {
+  if (!CORE_THEMES[theme]) return fallback;
+  const Identity = coreIdentities[theme];
+  if (Identity) return <Identity compact={compact} />;
+  return <div className={`core-identity${compact ? ' compact' : ''}`} aria-label={`${CORE_THEMES[theme]} theme`}><CoreMark theme={theme} /></div>;
+}
+
+const mastheads = {
+  ocean: OceanMasthead,
+  forest: ForestMasthead,
+  sunset: SunsetMasthead,
+};
+
+export function CoreMasthead({ theme, ...props }) {
+  const Masthead = mastheads[theme];
+  return Masthead ? <Masthead {...props} /> : null;
+}
+
+export function CoreStatIcon({ theme, label }) {
+  const frame = {
+    dark:<><path d="M3 11V3h8m10 0h8v8m0 10v8h-8m-10 0H3v-8" /><circle cx="16" cy="16" r="14" strokeDasharray="1 8" /></>,
+    light:<><path d="M5 3h18l5 5v21H5Zm18 0v5h5M2 8v23h21" /></>,
+    ocean:<><circle cx="16" cy="16" r="14" /><circle cx="16" cy="16" r="11" strokeDasharray="1 5" /></>,
+    forest:<path d="M4 4h15c8 0 10 3 10 10v15H14C6 29 4 25 4 18Z" />,
+    sunset:<><path d="M3 20V16a13 13 0 0 1 26 0v4ZM3 24h26M8 28h16" /></>,
+  }[theme];
+  const mark = {
+    Download:<path d="M16 9v12m-4-4 4 4 4-4M11 24h10" />,
+    Upload:<path d="M16 22V10m-4 4 4-4 4 4M11 24h10" />,
+    Connections:<><circle cx="16" cy="13" r="2" /><path d="M16 15v4m-5 3v-3h10v3" /><circle cx="11" cy="24" r="2" /><circle cx="21" cy="24" r="2" /></>,
+    Library:<><path d="M10 10h12v13H10ZM13 7h12v13M7 13v13h12M13 14h6m-6 4h6" /></>,
+  }[label];
+  return <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><g className="core-icon-frame">{frame}</g>{mark}</svg>;
+}
+
+export function CoreProgress({ theme, progress, state, id }) {
+  const pattern = {
+    dark:<><rect x="1" y="3" width="6" height="14" rx="1" fill="currentColor" /><path d="M3 5v10" stroke="#ffffff" strokeOpacity=".35" /></>,
+    light:<><rect width="10" height="20" fill="currentColor" /><path d="M2 0v20M5 0v20M8 0v20" stroke="#fffdf6" strokeOpacity=".25" /></>,
+    ocean:<><rect width="40" height="20" fill="currentColor" /><path className="core-water" d="M-40 7c10-8 10 8 20 0s10 8 20 0 10 8 20 0 10 8 20 0 10 8 20 0 10 8 20 0M-40 14c10-8 10 8 20 0s10 8 20 0 10 8 20 0 10 8 20 0 10 8 20 0 10 8 20 0" fill="none" stroke="#052c3b" strokeOpacity=".6" /></>,
+    forest:<><path d="M0 10h24" stroke="currentColor" strokeWidth="2" /><path d="M7 10C0 9 0 3 2 2c5 0 8 3 5 8ZM17 10c7 1 7 7 5 8-5 0-8-3-5-8Z" fill="currentColor" /></>,
+    sunset:<><rect width="40" height="20" fill={`url(#${id}-dusk)`} /><path d="M0 4h40M0 8h40M0 12h40M0 16h40" stroke="#311409" strokeOpacity=".28" /></>,
+  }[theme];
+  return <svg className={`core-progress ${state}${progress >= 99.95 ? ' complete' : ''}`} aria-hidden="true">
+    <defs><linearGradient id={`${id}-dusk`} x2="0" y2="1"><stop stopColor="#ffe4b0" /><stop offset="1" stopColor="#e598bf" /></linearGradient><pattern id={`${id}-meter`} width={theme === 'forest' ? 24 : ['ocean','sunset'].includes(theme) ? 40 : 10} height="20" patternUnits="userSpaceOnUse">{pattern}</pattern><clipPath id={`${id}-clip`}><rect width={`${progress}%`} height="100%" /></clipPath></defs>
+    <g clipPath={`url(#${id}-clip)`}><rect width="100%" height="100%" fill={`url(#${id}-meter)`} /></g>
+  </svg>;
+}
