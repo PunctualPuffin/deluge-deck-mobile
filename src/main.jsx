@@ -4190,7 +4190,8 @@ function AddTorrentModal({
 }) {
   const modalRef = useRef(null);
   useModalFocus(modalRef);
-  const [tab, setTab] = useState('files');
+  // URL first; a dialog opened by dropping .torrent files starts on those files.
+  const [tab, setTab] = useState(() => (initialFiles.length ? 'files' : 'url'));
   const [files, setFiles] = useState(initialFiles);
   const [selectedAddFiles, setSelectedAddFiles] = useState(
     () => new Set(initialFiles.map((file) => file.name)),
@@ -4503,9 +4504,9 @@ function AddTorrentModal({
         </div>
         <div className="add-tabs">
           {[
+            ['url', Download, 'Torrent URL'],
             ['files', FileArchive, 'Torrent files'],
             ['magnet', Magnet, 'Magnet link'],
-            ['url', Download, 'Torrent URL'],
           ].map(([key, Icon, label]) => (
             <button
               key={key}

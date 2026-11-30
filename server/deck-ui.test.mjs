@@ -882,3 +882,9 @@ test('phone filter chip rows scroll sideways and reveal the selected chip', asyn
   assert.match(ui, /className="mobile-library-filters" aria-label="Torrent filters" ref=\{stateChipsRef\}/);
   assert.match(ui, /className="tracker-chips" aria-label="Filter by tracker" ref=\{rowRef\}/);
 });
+
+test('add torrent dialog orders URL, files, magnet and opens on URL unless files were dropped', async () => {
+  const ui = await source();
+  assert.match(ui, /useState\(\(\) => \(initialFiles\.length \? 'files' : 'url'\)\)/);
+  assert.match(ui, /\['url', Download, 'Torrent URL'\],\s*\['files', FileArchive, 'Torrent files'\],\s*\['magnet', Magnet, 'Magnet link'\]/);
+});

@@ -1,3 +1,7 @@
+## 1.1.4 — URL-first add dialog
+
+- The add-torrent dialog lists Torrent URL, then Torrent files, then Magnet link, and opens on Torrent URL with the field focused. Dropping .torrent files still opens it on those files.
+
 ## 1.1.3 — uncropped logo
 
 - The Deluge drop logo in the app bar, sidebar and login card is no longer cut off at the bottom (its SVG viewBox was 2 units too short).
