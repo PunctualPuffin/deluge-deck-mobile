@@ -268,7 +268,8 @@ const modalStack = [];
 
 function DelugeDrop({ size = 28 }) {
   return (
-    <svg width={size} height={Math.round(size * 32 / 28)} viewBox="0 0 28 32" aria-hidden="true">
+    // The drop's round bottom reaches y=34 with its stroke; a 32-high viewBox clipped it flat.
+    <svg width={size} height={Math.round(size * 35 / 28)} viewBox="0 0 28 35" aria-hidden="true">
       <path d="M14 2C12 8 3 15 3 22a11 11 0 0 0 22 0C25 15 16 8 14 2Z" fill="#094491" stroke="#4c90e8" strokeWidth="2" />
       <path d="M14 13c-3 3-6 6-6 10a6 6 0 0 0 12 0c0-3-3-5-6-5-3 0-5 2-4 5 1 3 5 3 6 0" fill="none" stroke="#4c90e8" strokeWidth="2" />
     </svg>

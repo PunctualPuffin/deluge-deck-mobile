@@ -1,3 +1,7 @@
+## 1.1.3 — uncropped logo
+
+- The Deluge drop logo in the app bar, sidebar and login card is no longer cut off at the bottom (its SVG viewBox was 2 units too short).
+
 ## 1.1.2 — scrollable state filters on phones
 
 - The state filter chips (All, Active, Downloading, Seeding, Paused) now scroll sideways like the tracker chips; an upstream rule had locked them in place, hiding Paused off-screen.
