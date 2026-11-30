@@ -385,7 +385,8 @@ test('torrent details show connected and total seed and peer counts', async () =
   const ui = await source();
   assert.match(ui, /Detail\s+label="Seeds"\s+value=\{swarmCount\(torrent\.num_seeds, torrent\.total_seeds\)\}/);
   assert.match(ui, /Detail\s+label="Peers"\s+value=\{swarmCount\(torrent\.num_peers, torrent\.total_peers\)\}/);
-  assert.match(ui, /connected · \$\{known \? Number\(total\) \|\| 0 : '—'\} total/);
+  assert.match(ui, /connected · \$\{swarmTotal\(total\)\} total/);
+  assert.match(ui, /function swarmTotal\(total\) \{\s*return Number\(total\) >= 0 \? Number\(total\) \|\| 0 : '—';/);
 });
 
 test('torrent details show total uploaded data', async () => {
@@ -748,8 +749,8 @@ test('torrent table supports tracker favicons, compact swarm counts, and seeding
   assert.match(ui, /className="tracker-favicon-small tracker-favicon-fallback"/);
   assert.match(ui, /seedingTime: 'Seeding time'/);
   assert.match(ui, /seedingTime: 'seeding_time'/);
-  assert.match(ui, /Number\(torrent\.num_seeds\) \|\| 0} \/ \$\{Number\(torrent\.total_seeds\)/);
-  assert.match(ui, /Number\(torrent\.num_peers\) \|\| 0} \/ \$\{Number\(torrent\.total_peers\)/);
+  assert.match(ui, /Number\(torrent\.num_seeds\) \|\| 0} \/ \$\{swarmTotal\(torrent\.total_seeds\)\}/);
+  assert.match(ui, /Number\(torrent\.num_peers\) \|\| 0} \/ \$\{swarmTotal\(torrent\.total_peers\)\}/);
 });
 
 test('torrent table shows sortable queue positions beside queue actions', async () => {
@@ -887,4 +888,42 @@ test('add torrent dialog orders URL, files, magnet and opens on URL unless files
   const ui = await source();
   assert.match(ui, /useState\(\(\) => \(initialFiles\.length \? 'files' : 'url'\)\)/);
   assert.match(ui, /\['url', Download, 'Torrent URL'\],\s*\['files', FileArchive, 'Torrent files'\],\s*\['magnet', Magnet, 'Magnet link'\]/);
+});
+
+test('desktop sidebar scrolls a long tracker list without squeezing the state filters', async () => {
+  const css = await readFile(path.join(root, 'src/mobile-first.css'), 'utf8');
+  assert.match(css, /body \.sidebar > :not\(\.tracker-nav\):not\(\.sidebar-spacer\) \{ flex:none!important; \}/);
+  assert.match(css, /body \.sidebar \.tracker-nav \{ flex:1 1 0; min-height:120px; overflow-y:auto;/);
+  assert.match(css, /\.tracker-nav \.nav-item span \{\s*justify-self:stretch; width:100%!important; min-width:0; overflow:hidden; text-overflow:ellipsis;/);
+});
+
+test('desktop table headers stay opaque while rows scroll beneath them', async () => {
+  const css = await readFile(path.join(root, 'src/mobile-first.css'), 'utf8');
+  assert.match(css, /body \.table-shell table thead th \{\s*background:var\(--surface\)!important;/);
+  assert.match(css, /body \.table-shell \{ padding-top:0!important; \}/);
+});
+
+test('sticky table headers stay above row content such as the progress label', async () => {
+  const css = await readFile(path.join(root, 'src/mobile-first.css'), 'utf8');
+  assert.match(css, /body \.table-shell table thead th \{[\s\S]*?z-index:6!important;/);
+});
+
+test('column auto-sizing is not repeated on every refresh or while scrolling', async () => {
+  const ui = await source();
+  assert.match(ui, /const COLUMN_REMEASURE_MS = 30000;/);
+  assert.match(ui, /previous\.key === structureKey && Date\.now\(\) - previous\.at < COLUMN_REMEASURE_MS\) return undefined;/);
+  assert.match(ui, /if \(quietFor < SCROLL_IDLE_MS\) \{\s*timer = setTimeout\(whenScrollIdle/);
+});
+
+test('shift-click selects the range between the last clicked row and this one', async () => {
+  const ui = await source();
+  assert.match(ui, /onClick=\{\(event\) => toggleSelection\(torrent\.hash, event\.shiftKey\)\}/);
+  assert.match(ui, /const toggleSelection = \(hash, extendRange\) => \{/);
+  assert.match(ui, /for \(let index = from; index <= to; index\+\+\) \{/);
+  assert.match(ui, /selectionAnchor\.current = hash;/);
+});
+
+test('closing inline torrent details also collapses the details panel', async () => {
+  const ui = await source();
+  assert.match(ui, /inline networkTabs onClose=\{\(\) => \{ setDetail\(null\); setDarkhandLayout\(current => \(\{ \.\.\.current, collapsed: true \}\)\); \}\}/);
 });

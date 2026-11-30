@@ -114,6 +114,22 @@ const demoTorrents = new Map([
   ['d1c4a2f7e8894b70a6f4a8e2cf1200aa99887766', { name: 'Open Source Design Systems 2025', state: 'Paused', progress: 24.1, total_size: 952000000, total_done: 229000000, total_uploaded: 0, download_payload_rate: 0, upload_payload_rate: 0, eta: 0, ratio: 0, num_seeds: 15, total_seeds: 31, num_peers: 0, total_peers: 14, num_pieces: 908, piece_length: 1048576, active_time: 2380, seeding_time: 0, queue: 3, tracker_host: 'academictorrents.com', tracker_status: 'Error', save_path: 'D:\\Media\\Reference', time_added: 1717700400, label: 'Learning', message: '' }],
   ['e8c2a33d91b84714ac2a99e7f5b05c0a11aa8822', { name: 'Sundown Circuit — Live at Primavera', state: 'Queued', progress: 0, total_size: 7360000000, total_done: 0, total_uploaded: 0, download_payload_rate: 0, upload_payload_rate: 0, eta: 0, ratio: 0, num_seeds: 4, total_seeds: 12, num_peers: 0, total_peers: 8, num_pieces: 1755, piece_length: 4194304, active_time: 0, seeding_time: 0, queue: 4, tracker_host: 'tracker.example.net', tracker_status: 'Queued', save_path: 'D:\\Media\\Music', time_added: 1718129000, label: 'Music', message: '' }],
 ]);
+// DELUGE_DEMO_TRACKERS=n adds n fictional torrents, each on its own tracker host,
+// to exercise long tracker and filter lists (e.g. the desktop sidebar).
+const demoExtraTrackers = Math.min(500, Math.max(0, Number(process.env.DELUGE_DEMO_TRACKERS) || 0));
+const demoTemplates = [...demoTorrents.values()];
+for (let index = 0; index < demoExtraTrackers; index++) {
+  const base = demoTemplates[index % demoTemplates.length];
+  const hash = (index + 1).toString(16).padStart(40, 'f');
+  const tld = ['org', 'net', 'io', 'cc', 'info'][index % 5];
+  demoTorrents.set(hash, {
+    ...base,
+    name: `${base.name} · mirror ${index + 1}`,
+    queue: demoTorrents.size,
+    tracker_host: `announce${index + 1}.long-tracker-name-example.${tld}`,
+    time_added: base.time_added - (index + 1) * 3600,
+  });
+}
 const demoConfig = { max_download_speed: 25000, max_upload_speed: 5000, max_connections_global: 200, download_location: 'D:\\Torrents', move_completed: false, move_completed_path: 'D:\\Completed', listen_ports: [6881, 6881], random_port: false, proxy: { hostname: '', port: 8080, type: 0, username: '', password: '', proxy_hostnames: true, proxy_peer_connections: true, proxy_tracker_connections: true, force_proxy: false, anonymous_mode: false }, cache_size: 512, cache_expiry: 60 };
 let demoDaemonConnected = true;
 let demoSessionPaused = false;

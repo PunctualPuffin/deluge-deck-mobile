@@ -1605,6 +1605,8 @@ const TABLE_SORT_KEYS = {
   uploaded: 'total_uploaded',
 };
 
+const COLUMN_REMEASURE_MS = 30000;
+const SCROLL_IDLE_MS = 250;
 // Newest additions first; every session starts here regardless of earlier choices.
 const DEFAULT_SORT = Object.freeze({ key: 'time_added', direction: -1 });
 // Keys where the useful first look is largest/newest first.
@@ -1733,6 +1735,10 @@ function TorrentTable({
     }
   });
   const tableRef = useRef(null);
+  // Column auto-sizing clones and lays out the whole table (~50ms with ~150
+  // rows), so it is not repeated on every refresh; see the measuring effect.
+  const lastColumnMeasure = useRef({ key: '', at: 0 });
+  const lastTableScroll = useRef(0);
   const bodyRef = useRef(null);
   const scrollRef = useRef(null);
   const [autoColumnWidths, setAutoColumnWidths] = useState(
@@ -1814,6 +1820,24 @@ function TorrentTable({
       document.body.classList.remove('resizing-table-column');
     };
   }, []);
+  // Shift-click selects (or clears) every row between the last clicked row and
+  // this one, in the order currently shown; the clicked row decides which.
+  const selectionAnchor = useRef(null);
+  const toggleSelection = (hash, extendRange) => {
+    const anchor = extendRange ? sortedTorrents.findIndex((torrent) => torrent.hash === selectionAnchor.current) : -1;
+    const target = sortedTorrents.findIndex((torrent) => torrent.hash === hash);
+    setSelected((current) => {
+      const next = new Set(current);
+      const select = !current.has(hash);
+      const [from, to] = anchor >= 0 && target >= 0 ? [Math.min(anchor, target), Math.max(anchor, target)] : [target, target];
+      for (let index = from; index <= to; index++) {
+        const rowHash = sortedTorrents[index]?.hash;
+        if (rowHash) select ? next.add(rowHash) : next.delete(rowHash);
+      }
+      return next;
+    });
+    selectionAnchor.current = hash;
+  };
   const toggleSort = (key) =>
     setSort((current) =>
       current.key === key
@@ -1889,13 +1913,28 @@ function TorrentTable({
   // Measure an unconstrained clone so auto widths can both grow and shrink as
   // data changes. Measuring the live fixed-layout table would only ever report
   // its already assigned width and would slowly ratchet columns larger.
+  useEffect(() => {
+    const container = scrollRef.current;
+    if (!container) return undefined;
+    const onScroll = () => { lastTableScroll.current = Date.now(); };
+    container.addEventListener('scroll', onScroll, { passive: true });
+    return () => container.removeEventListener('scroll', onScroll);
+  }, [mobile, loading]);
   useLayoutEffect(() => {
     const table = tableRef.current;
     if (!table || mobile || loading) return undefined;
+    // Re-measure when rows or columns change, otherwise at most every 30s (to
+    // follow values like rates growing wider), and never while scrolling: each
+    // measurement blocks the main thread and made scrolling stutter on refresh.
+    const structureKey = `${visibleColumns.join(',')}|${sortedTorrents.map((torrent) => torrent.hash).sort().join(',')}`;
+    const previous = lastColumnMeasure.current;
+    if (previous.key === structureKey && Date.now() - previous.at < COLUMN_REMEASURE_MS) return undefined;
     let cancelled = false;
     let frame = 0;
+    let timer = 0;
     const measure = () => {
       if (cancelled || !table.isConnected) return;
+      lastColumnMeasure.current = { key: structureKey, at: Date.now() };
       const clone = table.cloneNode(true);
       clone.removeAttribute('style');
       clone.classList.add('column-measure-table');
@@ -1921,16 +1960,26 @@ function TorrentTable({
         return changed ? { ...current, ...measured } : current;
       });
     };
-    frame = requestAnimationFrame(measure);
+    const whenScrollIdle = () => {
+      const quietFor = Date.now() - lastTableScroll.current;
+      if (quietFor < SCROLL_IDLE_MS) {
+        timer = setTimeout(whenScrollIdle, SCROLL_IDLE_MS - quietFor);
+        return;
+      }
+      frame = requestAnimationFrame(measure);
+    };
+    whenScrollIdle();
     document.fonts?.ready.then(() => {
       if (!cancelled) {
         cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(measure);
+        clearTimeout(timer);
+        whenScrollIdle();
       }
     });
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
+      clearTimeout(timer);
     };
   }, [loading, sortedTorrents, visibleColumns, mobile]);
   const sortLabel =
@@ -2007,7 +2056,7 @@ function TorrentTable({
     if (key === 'ratio')
       return (
         <td key={key} className="ratio-cell" data-column={key}>
-          {Number(torrent.ratio || 0).toFixed(2)}
+          {Number(torrent.ratio) < 0 ? '—' : Number(torrent.ratio || 0).toFixed(2)}
         </td>
       );
     if (key === 'seeds')
@@ -2015,14 +2064,14 @@ function TorrentTable({
         <td
           key={key}
           data-column={key}
-        >{`${Number(torrent.num_seeds) || 0} / ${Number(torrent.total_seeds) || 0}`}</td>
+        >{`${Number(torrent.num_seeds) || 0} / ${swarmTotal(torrent.total_seeds)}`}</td>
       );
     if (key === 'peers')
       return (
         <td
           key={key}
           data-column={key}
-        >{`${Number(torrent.num_peers) || 0} / ${Number(torrent.total_peers) || 0}`}</td>
+        >{`${Number(torrent.num_peers) || 0} / ${swarmTotal(torrent.total_peers)}`}</td>
       );
     if (key === 'added')
       return <td key={key} data-column={key}>{torrentDate(torrent.time_added)}</td>;
@@ -2231,15 +2280,10 @@ function TorrentTable({
                     <input
                       type="checkbox"
                       checked={selected.has(torrent.hash)}
-                      onChange={() =>
-                        setSelected((current) => {
-                          const next = new Set(current);
-                          next.has(torrent.hash)
-                            ? next.delete(torrent.hash)
-                            : next.add(torrent.hash);
-                          return next;
-                        })
-                      }
+                      // A change event does not report Shift, so selection is handled on click.
+                      onChange={() => {}}
+                      onMouseDown={(event) => { if (event.shiftKey) event.preventDefault(); }}
+                      onClick={(event) => toggleSelection(torrent.hash, event.shiftKey)}
                       aria-label={`Select ${torrent.name}`}
                     />
                   </td>
@@ -2356,10 +2400,12 @@ function CommandPalette({
     </div>
   );
 }
+// Deluge reports -1 when the tracker has not told it the swarm size yet.
+function swarmTotal(total) {
+  return Number(total) >= 0 ? Number(total) || 0 : '—';
+}
 function swarmCount(connected, total) {
-  // Deluge reports -1 when the tracker has not told it the swarm size yet.
-  const known = Number(total) >= 0;
-  return `${Number(connected) || 0} connected · ${known ? Number(total) || 0 : '—'} total`;
+  return `${Number(connected) || 0} connected · ${swarmTotal(total)} total`;
 }
 function pieceCount(value) {
   const count = Number(value);
@@ -5396,7 +5442,7 @@ function App() {
             <>
               <DarkhandOverview stats={stats} counts={torrentCounts} onPreferences={openPreferences} fresh={!refreshError} sourceKey={sessionData?.host?.id || sessionData?.delugeUrl || 'default'} />
               {!mobileLayout && <DarkhandDetails layout={darkhandLayout} setLayout={setDarkhandLayout} torrentHash={detail?.hash}>
-                {detail && <DetailDrawer key={detail.hash} torrent={detail} inline networkTabs onClose={() => setDetail(null)} onAction={action => act(action, [detail.hash])} />}
+                {detail && <DetailDrawer key={detail.hash} torrent={detail} inline networkTabs onClose={() => { setDetail(null); setDarkhandLayout(current => ({ ...current, collapsed: true })); }} onAction={action => act(action, [detail.hash])} />}
               </DarkhandDetails>}
             </>
           </div>

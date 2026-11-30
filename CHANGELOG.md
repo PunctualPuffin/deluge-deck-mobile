@@ -1,3 +1,17 @@
+## 1.1.6 — range selection and closing details
+
+- Shift-click a torrent's checkbox to select (or clear) every torrent between it and the last one you clicked, in the order shown.
+- The × in the desktop details panel now collapses the panel instead of leaving it open and empty.
+
+## 1.1.5 — long tracker lists on desktop
+
+- The desktop sidebar keeps the state filters at full height and scrolls the tracker list in the remaining space; a long tracker list used to squeeze the state filters until they overlapped it.
+- Long tracker hosts in the sidebar are left-aligned and ellipsized instead of spilling out of their row.
+- The desktop table's sticky column headers are opaque and sit above row content (such as the progress label), so rows no longer show through them while scrolling.
+- Smoother desktop scrolling: column auto-sizing (which clones and lays out the whole table, ~50ms with 150 torrents) now runs only when rows or columns change, at most every 30 seconds otherwise, and never mid-scroll, instead of on every 1.5-second refresh.
+- The desktop table shows "—" instead of Deluge's -1 placeholder for unknown ratios and swarm totals.
+- Demo mode can generate many trackers for testing: `DELUGE_DEMO_TRACKERS=40 npm run demo`.
+
 ## 1.1.4 — URL-first add dialog
 
 - The add-torrent dialog lists Torrent URL, then Torrent files, then Magnet link, and opens on Torrent URL with the field focused. Dropping .torrent files still opens it on those files.
