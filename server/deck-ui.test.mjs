@@ -927,3 +927,11 @@ test('closing inline torrent details also collapses the details panel', async ()
   const ui = await source();
   assert.match(ui, /inline networkTabs onClose=\{\(\) => \{ setDetail\(null\); setDarkhandLayout\(current => \(\{ \.\.\.current, collapsed: true \}\)\); \}\}/);
 });
+
+test('phone add dialog uses 14px fields and full-width URL, path and allocation fields', async () => {
+  const css = await readFile(path.join(root, 'src/mobile-first.css'), 'utf8');
+  assert.match(css, /:is\(input:not\(\[type=checkbox\]\):not\(\[type=radio\]\),select,textarea\) \{ font-size:14px!important; \}/);
+  assert.match(css, /\.add-options \.path-label input \{ flex:1 1 100%!important; width:100%!important;/);
+  assert.match(css, /\.add-options \.allocation-label \{\s*grid-column:1 \/ -1!important;/);
+  assert.match(css, /body \.link-panel \{ display:flex!important; flex-direction:column;/);
+});

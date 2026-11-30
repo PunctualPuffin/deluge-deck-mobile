@@ -1,3 +1,8 @@
+## 1.1.7 — roomier add dialog on phones
+
+- Phone input fields use 14px text instead of 16px. On iPhone and iPad the viewport gets `maximum-scale=1`, which stops Safari zooming into small fields while still allowing pinch-zoom; Android is unchanged.
+- In the add dialog on phones, Download to, Torrent URL, Magnet URI and Storage allocation each get a full-width field on their own line, so long paths and URLs stay visible. The storage allocation menu no longer spills past the dialog's edge.
+
 ## 1.1.6 — range selection and closing details
 
 - Shift-click a torrent's checkbox to select (or clear) every torrent between it and the last one you clicked, in the order shown.

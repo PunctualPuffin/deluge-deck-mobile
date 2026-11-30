@@ -65,7 +65,7 @@ import { saveDaemonConfig, assertRemovalResult, torrentOptionConfig, assertTorre
 import { storage as localStorage } from './app/storage.js';
 import { APP_VERSION } from './app/version.js';
 import { REFRESH_OPTIONS } from './app/refresh-options.js';
-import { installStandaloneClass } from './app/ios-viewport.js';
+import { installStandaloneClass, preventIOSFocusZoom } from './app/ios-viewport.js';
 import { TorrentNetworkDetails } from './app/TorrentNetworkDetails.jsx';
 import { DarkhandOverview, DarkhandSwitches, DarkhandDetails } from './app/Darkhand.jsx';
 import './styles.css';
@@ -5653,6 +5653,7 @@ const mount = () => {
   mounted = true;
   document.documentElement.dataset.theme = 'darkhand';
   installStandaloneClass();
+  preventIOSFocusZoom();
   createRoot(root).render(<App />);
 };
 if (document.readyState === 'loading')
