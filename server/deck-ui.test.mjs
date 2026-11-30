@@ -935,3 +935,14 @@ test('phone add dialog uses 14px fields and full-width URL, path and allocation 
   assert.match(css, /\.add-options \.allocation-label \{\s*grid-column:1 \/ -1!important;/);
   assert.match(css, /body \.link-panel \{ display:flex!important; flex-direction:column;/);
 });
+
+test('keep me signed in: remembered password restores sessions and sign-out forgets it', async () => {
+  const ui = await source();
+  assert.match(ui, /const \[remember, setRemember\] = useState\(true\)/);
+  assert.match(ui, /Keep me signed in on this device/);
+  assert.match(ui, /result\.authenticated \? result : \(await signInWithRememberedLogin\(api\.connect\)\) \|\| result/);
+  assert.match(ui, /if \(remember\) rememberedLogin\.save\(url, password\);\s*else rememberedLogin\.forget\(\);/);
+  assert.match(ui, /disconnect=\{async \(\) => \{\s*rememberedLogin\.forget\(\);/);
+  assert.match(ui, /Date\.now\(\) - lastSilentSignIn\.current > 60000/);
+  assert.doesNotMatch(ui, /setTelemetryHistory/);
+});

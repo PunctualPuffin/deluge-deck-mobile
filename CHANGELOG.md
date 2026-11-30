@@ -1,3 +1,8 @@
+## 1.1.8 — stay signed in
+
+- "Keep me signed in on this device" (on by default) remembers the Web password in this browser and signs back in silently whenever Deluge's session has expired, at launch or while the app is open (at most once a minute). The password is stored in plain text in the browser's storage; Log out or a rejected password forgets it.
+- Fix: logging out or an expired session threw an error instead of returning to the login form (a leftover reference to removed theme telemetry).
+
 ## 1.1.7 — roomier add dialog on phones
 
 - Phone input fields use 14px text instead of 16px. On iPhone and iPad the viewport gets `maximum-scale=1`, which stops Safari zooming into small fields while still allowing pinch-zoom; Android is unchanged.

@@ -11,4 +11,8 @@ export const storage = {
     fallback.set(key, String(value));
     try { globalThis.localStorage.setItem(key, String(value)); } catch { /* session-only */ }
   },
+  removeItem(key) {
+    fallback.delete(key);
+    try { globalThis.localStorage.removeItem(key); } catch { /* nothing persisted */ }
+  },
 };

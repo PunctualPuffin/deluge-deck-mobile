@@ -66,6 +66,7 @@ import { storage as localStorage } from './app/storage.js';
 import { APP_VERSION } from './app/version.js';
 import { REFRESH_OPTIONS } from './app/refresh-options.js';
 import { installStandaloneClass, preventIOSFocusZoom } from './app/ios-viewport.js';
+import { rememberedLogin, signInWithRememberedLogin } from './app/remembered-login.js';
 import { TorrentNetworkDetails } from './app/TorrentNetworkDetails.jsx';
 import { DarkhandOverview, DarkhandSwitches, DarkhandDetails } from './app/Darkhand.jsx';
 import './styles.css';
@@ -322,6 +323,7 @@ function Brand() {
 function Login({ onConnect, mode, delugeUrl, sessionMessage = '' }) {
   const [url, setUrl] = useState(delugeUrl || 'http://127.0.0.1:8112');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async (event) => {
@@ -329,7 +331,7 @@ function Login({ onConnect, mode, delugeUrl, sessionMessage = '' }) {
     setBusy(true);
     setError('');
     try {
-      await onConnect(url, password);
+      await onConnect(url, password, remember);
     } catch (reason) {
       setError(reason.message);
     } finally {
@@ -374,6 +376,10 @@ function Login({ onConnect, mode, delugeUrl, sessionMessage = '' }) {
               autoComplete="current-password"
               autoFocus
             />
+          </label>
+          <label className="login-remember">
+            <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} />
+            <span>Keep me signed in on this device</span>
           </label>
           {(error || sessionMessage) && (
             <div className="form-error" role="alert">
@@ -4979,6 +4985,9 @@ function App() {
   const previousStates = useRef(new Map());
   const refreshFailures = useRef(0);
   const refreshGate = useRef(createRequestGate());
+  // At most one silent re-login per minute, so a proxy that keeps rejecting the
+  // renewed session cannot turn every refresh into a login attempt.
+  const lastSilentSignIn = useRef(0);
   const closeSession = (sessionMessage = '') => {
     refreshGate.current.cancel();
     refreshFailures.current = 0;
@@ -4997,7 +5006,6 @@ function App() {
     setNotice('');
     setCopied('');
     setCelebration('');
-    setTelemetryHistory({ download: [], upload: [], connections: [], library: [] });
   };
   useEffect(() => {
     if (!menuTorrent) return undefined;
@@ -5064,6 +5072,15 @@ function App() {
           reason?.message || '',
         )
       ) {
+        const mayRetry = Date.now() - lastSilentSignIn.current > 60000;
+        if (mayRetry) lastSilentSignIn.current = Date.now();
+        const renewed = mayRetry ? await signInWithRememberedLogin(api.connect) : null;
+        if (renewed?.authenticated && refreshGate.current.isCurrent(token)) {
+          refreshFailures.current = 0;
+          setRefreshError('');
+          setSessionData((current) => ({ ...current, ...renewed, sessionMessage: '' }));
+          return;
+        }
         closeSession('Your session expired. Sign in again to continue.');
       }
     } finally {
@@ -5073,12 +5090,15 @@ function App() {
   useEffect(() => {
     api
       .session()
-      .then((result) => {
-        setSessionData(result);
+      .then(async (result) => {
+        // An expired Deluge session is renewed with the remembered password
+        // before the login form would ever show.
+        const session = result.authenticated ? result : (await signInWithRememberedLogin(api.connect)) || result;
+        setSessionData(session);
         // A disconnected daemon does not invalidate the browser's login.
         // Keep the dashboard and Connection Manager available for recovery.
-        setConnected(Boolean(result.authenticated));
-        if (!result.authenticated) setLoading(false);
+        setConnected(Boolean(session.authenticated));
+        if (!session.authenticated) setLoading(false);
       })
       .catch(() => setLoading(false))
       .finally(() => setSessionReady(true));
@@ -5288,8 +5308,10 @@ function App() {
         mode={sessionData?.mode}
         delugeUrl={sessionData?.delugeUrl}
         sessionMessage={sessionData?.sessionMessage}
-        onConnect={async (url, password) => {
+        onConnect={async (url, password, remember) => {
           const result = await api.connect(url, password);
+          if (remember) rememberedLogin.save(url, password);
+          else rememberedLogin.forget();
           setSessionData(result);
           setLoading(true);
           setConnected(result.authenticated);
@@ -5352,6 +5374,7 @@ function App() {
             await refresh();
           }}
           disconnect={async () => {
+            rememberedLogin.forget();
             await api.disconnect();
             closeSession();
           }}
