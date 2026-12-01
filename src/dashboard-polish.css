@@ -33,7 +33,7 @@
 
 /* Dream-loop pass: a calm command-center hierarchy with useful live telemetry. */
 .topbar-heading { display:grid; justify-items:center; gap:7px; }
-.topbar-heading>span { color:var(--muted-2); font:700 8px/1 'DM Mono',monospace; letter-spacing:.17em; white-space:nowrap; }
+.topbar-heading>span { color:var(--muted-2); font:700 8px/1 'Deck JB Mono',monospace; letter-spacing:.17em; white-space:nowrap; }
 .workspace { position:relative; }
 .stats-grid { gap:14px; margin-bottom:34px; }
 .stats-grid .stat-card { min-height:154px; padding:18px 16px 14px; grid-template-rows:auto auto 30px!important; row-gap:6px!important; border-color:color-mix(in srgb,var(--line-strong) 75%,var(--line)); background:linear-gradient(145deg,color-mix(in srgb,var(--surface-2) 78%,transparent),var(--surface)); box-shadow:0 16px 44px color-mix(in srgb,var(--bg) 42%,transparent),inset 0 1px 0 color-mix(in srgb,#fff 10%,transparent)!important; }
@@ -52,8 +52,8 @@
 .mobile-library-filters button { display:flex; align-items:center; gap:9px; min-height:38px; flex:none; padding:0 12px; border:1px solid transparent; border-radius:9px; color:var(--muted); background:transparent; font:600 11px/1 system-ui,sans-serif; }
 .mobile-library-filters button:hover { color:var(--text); background:var(--surface-2); }
 .mobile-library-filters button[aria-pressed="true"] { color:var(--accent-fg); border-color:color-mix(in srgb,var(--cyan) 80%,#fff); background:var(--cyan); box-shadow:0 7px 18px color-mix(in srgb,var(--cyan) 22%,transparent); }
-.mobile-library-filters b { min-width:20px; padding:3px 5px; border-radius:6px; color:inherit; background:color-mix(in srgb,currentColor 10%,transparent); font:700 9px/1 'DM Mono',monospace; text-align:center; }
-.deck-filter-summary { display:flex; align-items:center; gap:8px; margin-left:auto; padding:0 9px; color:var(--muted-2); font:600 9px/1 'DM Mono',monospace; letter-spacing:.04em; white-space:nowrap; }
+.mobile-library-filters b { min-width:20px; padding:3px 5px; border-radius:6px; color:inherit; background:color-mix(in srgb,currentColor 10%,transparent); font:700 9px/1 'Deck JB Mono',monospace; text-align:center; }
+.deck-filter-summary { display:flex; align-items:center; gap:8px; margin-left:auto; padding:0 9px; color:var(--muted-2); font:600 9px/1 'Deck JB Mono',monospace; letter-spacing:.04em; white-space:nowrap; }
 .table-shell { border-color:var(--line-strong); box-shadow:0 18px 54px color-mix(in srgb,var(--bg) 40%,transparent); }
 .table-tools { min-height:38px; align-items:center; padding:4px 7px; border-bottom:1px solid var(--line); background:color-mix(in srgb,var(--surface-2) 70%,transparent); }
 .table-shell th { height:47px; }
@@ -61,7 +61,7 @@
 .table-shell tbody tr:hover td { background:color-mix(in srgb,var(--cyan) 9%,var(--surface)); }
 .progress-track { height:7px; box-shadow:inset 0 1px 3px color-mix(in srgb,var(--bg) 45%,transparent); }
 .progress-bar { position:relative; box-shadow:0 0 12px color-mix(in srgb,var(--cyan) 26%,transparent); }
-.deck-status-rail { display:flex; align-items:center; gap:18px; min-height:46px; margin-top:12px; padding:0 14px; border:1px solid var(--line); border-radius:12px; color:var(--muted); background:color-mix(in srgb,var(--surface) 88%,transparent); box-shadow:0 10px 30px color-mix(in srgb,var(--bg) 28%,transparent); font:500 10px/1 'DM Mono',monospace; }
+.deck-status-rail { display:flex; align-items:center; gap:18px; min-height:46px; margin-top:12px; padding:0 14px; border:1px solid var(--line); border-radius:12px; color:var(--muted); background:color-mix(in srgb,var(--surface) 88%,transparent); box-shadow:0 10px 30px color-mix(in srgb,var(--bg) 28%,transparent); font:500 10px/1 'Deck JB Mono',monospace; }
 .deck-status-rail>span { display:flex; align-items:center; gap:7px; white-space:nowrap; }
 .deck-status-rail svg { color:var(--cyan); }
 .deck-status-rail .status-free-space {
@@ -353,7 +353,7 @@
   .table-shell tbody td[data-column="ratio"] {
     min-height:38px!important;
     padding-top:17px!important;
-    font:650 11px/1.2 'DM Mono',monospace!important;
+    font:650 11px/1.2 'Deck JB Mono',monospace!important;
   }
   .table-shell tbody td[data-column]::before {
     position:absolute;
@@ -617,7 +617,7 @@ html.deluge-deck-loading body .ext-el-mask {
 .add-review-summary {
   margin-left:auto;
   color:var(--muted-2)!important;
-  font:9px/1.3 'DM Mono',monospace;
+  font:9px/1.3 'Deck JB Mono',monospace;
   white-space:nowrap;
 }
 .choose-torrent-button { min-height:34px; padding:0 11px; flex:none; }
@@ -670,18 +670,18 @@ html.deluge-deck-loading body .ext-el-mask {
 .review-pane-heading>div:first-child { min-width:0; display:flex; flex-direction:column; gap:3px; }
 .review-pane-heading>div:first-child>span {
   color:var(--muted-2);
-  font:700 8px/1 'DM Mono',monospace;
+  font:700 8px/1 'Deck JB Mono',monospace;
   letter-spacing:.12em;
 }
 .review-pane-heading>div:first-child>strong {
   min-width:0;
   overflow:hidden;
   color:var(--text);
-  font:600 11px/1.35 'DM Mono',monospace;
+  font:600 11px/1.35 'Deck JB Mono',monospace;
   text-overflow:ellipsis;
   white-space:nowrap;
 }
-.review-pane-heading>div:first-child>small { color:var(--muted-2); font:9px/1.2 'DM Mono',monospace; }
+.review-pane-heading>div:first-child>small { color:var(--muted-2); font:9px/1.2 'Deck JB Mono',monospace; }
 .review-bulk-actions { display:flex; flex:none; gap:4px; }
 .review-bulk-actions button {
   min-height:28px;
@@ -690,7 +690,7 @@ html.deluge-deck-loading body .ext-el-mask {
   border-radius:6px;
   color:var(--muted);
   background:var(--surface);
-  font:600 9px/1 'DM Mono',monospace;
+  font:600 9px/1 'Deck JB Mono',monospace;
 }
 .review-bulk-actions button:hover { color:var(--cyan); border-color:var(--cyan); }
 .torrent-review-list,
@@ -731,8 +731,8 @@ html.deluge-deck-loading body .ext-el-mask {
 }
 .torrent-review-name>svg { flex:none; color:var(--cyan); }
 .torrent-review-name>span { min-width:0; display:flex; flex-direction:column; gap:3px; }
-.torrent-review-name strong { overflow:hidden; font:600 9px/1.3 'DM Mono',monospace; text-overflow:ellipsis; white-space:nowrap; }
-.torrent-review-name small { color:var(--muted-2); font:8px/1.2 'DM Mono',monospace; }
+.torrent-review-name strong { overflow:hidden; font:600 9px/1.3 'Deck JB Mono',monospace; text-overflow:ellipsis; white-space:nowrap; }
+.torrent-review-name small { color:var(--muted-2); font:8px/1.2 'Deck JB Mono',monospace; }
 .torrent-review-card .add-file-priority {
   width:65px;
   height:27px;
@@ -741,7 +741,7 @@ html.deluge-deck-loading body .ext-el-mask {
   border-radius:5px;
   color:var(--muted);
   background:var(--surface);
-  font:8px 'DM Mono',monospace;
+  font:8px 'Deck JB Mono',monospace;
 }
 .remove-review-torrent {
   width:26px;
@@ -780,7 +780,7 @@ html.deluge-deck-loading body .ext-el-mask {
   justify-content:center;
   gap:9px;
   color:var(--muted);
-  font:10px 'DM Mono',monospace;
+  font:10px 'Deck JB Mono',monospace;
 }
 
 @media(max-width:760px) {

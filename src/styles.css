@@ -64,7 +64,7 @@ html.deluge-deck-ready body:before{content:none}
 body { margin:0; background:var(--bg); color:var(--text); font-size:14px; }
 button,input,textarea { font:inherit; }
 button { color:inherit; cursor:pointer; }
-kbd { border:1px solid var(--line-strong); border-radius:5px; padding:2px 6px; font:500 10px 'DM Mono',monospace; color:var(--muted); background:var(--surface-2); }
+kbd { border:1px solid var(--line-strong); border-radius:5px; padding:2px 6px; font:500 10px 'Deck JB Mono',monospace; color:var(--muted); background:var(--surface-2); }
 .app-shell { min-height:100vh; display:flex; background:radial-gradient(1000px 500px at 78% -5%,color-mix(in srgb,var(--cyan) 11%,transparent),transparent 70%),var(--bg); }
 .sidebar { width:250px; flex:none; border-right:1px solid var(--line); display:flex; flex-direction:column; padding:25px 16px 18px; background:color-mix(in srgb,var(--surface) 72%,transparent); transition:width .25s ease,padding .25s ease; }
 .sidebar.collapsed { width:78px; padding-left:12px; padding-right:12px; }
@@ -76,7 +76,7 @@ kbd { border:1px solid var(--line-strong); border-radius:5px; padding:2px 6px; f
 .brand { display:flex; align-items:center; gap:11px; white-space:nowrap; }
 .brand strong { display:block; font-size:16px; letter-spacing:-.04em; font-weight:800; }
 .brand strong span { color:var(--cyan); }
-.brand small { display:block; color:var(--muted-2); text-transform:uppercase; font:500 8px 'DM Mono',monospace; letter-spacing:.15em; margin-top:2px; }
+.brand small { display:block; color:var(--muted-2); text-transform:uppercase; font:500 8px 'Deck JB Mono',monospace; letter-spacing:.15em; margin-top:2px; }
 .brand-mark { width:27px; height:27px; border-radius:9px; position:relative; overflow:hidden; background:linear-gradient(140deg,var(--cyan),var(--violet)); box-shadow:0 7px 20px color-mix(in srgb,var(--cyan) 22%,transparent); display:flex; align-items:flex-end; justify-content:center; gap:2px; padding:0 6px 5px; }
 .brand-mark span { width:3px; border-radius:2px; background:var(--accent-fg); display:block; animation:wave 2.8s ease-in-out infinite; }
 .brand-mark span:nth-child(1){height:9px}
@@ -88,7 +88,7 @@ kbd { border:1px solid var(--line-strong); border-radius:5px; padding:2px 6px; f
 .external-ip>svg{flex:none;color:var(--cyan)}
 .external-ip span,.external-ip strong{display:block}
 .external-ip span{min-width:0;font-size:8px;letter-spacing:.04em;text-transform:uppercase}
-.external-ip strong{margin-top:2px;overflow:hidden;color:var(--text);font:600 9px 'DM Mono',monospace;letter-spacing:0;text-overflow:ellipsis;text-transform:none;white-space:nowrap}
+.external-ip strong{margin-top:2px;overflow:hidden;color:var(--text);font:600 9px 'Deck JB Mono',monospace;letter-spacing:0;text-overflow:ellipsis;text-transform:none;white-space:nowrap}
 .icon-button { border:0; background:transparent; width:35px; height:35px; display:grid; place-items:center; color:var(--muted); border-radius:9px; transition:.15s; }
 .icon-button:hover { color:var(--text); background:var(--surface-3); }
 .collapse-button { flex:none; }
@@ -101,13 +101,13 @@ kbd { border:1px solid var(--line-strong); border-radius:5px; padding:2px 6px; f
 .secondary-button { background:var(--surface-2); border-color:var(--line); color:var(--text); height:36px; font-weight:600; }
 .secondary-button:hover { border-color:var(--line-strong); background:var(--surface-3); }
 .secondary-button.small { height:30px; font-size:12px; }
-.nav-label { margin:0 10px 10px; color:var(--muted-2); text-transform:uppercase; letter-spacing:.16em; font:500 10px 'DM Mono',monospace; }
+.nav-label { margin:0 10px 10px; color:var(--muted-2); text-transform:uppercase; letter-spacing:.16em; font:500 10px 'Deck JB Mono',monospace; }
 .nav-item { position:relative; border:0; background:transparent; color:var(--muted); display:flex; align-items:center; gap:11px; width:100%; min-height:39px; padding:0 10px; border-radius:9px; text-align:left; margin:2px 0; }
 .nav-item:hover { color:var(--text); background:var(--surface-2); }
 .nav-item.active { color:var(--cyan); background:var(--cyan-soft); }
 .nav-item.active:before { content:""; position:absolute; width:3px; height:18px; background:var(--cyan); border-radius:0 3px 3px 0; left:-16px; }
 .nav-item span { flex:1; font-size:13px; }
-.nav-item b { font:500 11px 'DM Mono',monospace; color:var(--muted-2); }
+.nav-item b { font:500 11px 'Deck JB Mono',monospace; color:var(--muted-2); }
 .nav-item.active b { color:var(--cyan); }
 .sidebar-spacer { flex:1; min-height:30px; }
 .sidebar-callout { display:flex; gap:10px; align-items:flex-start; padding:13px 11px; margin:10px 0 21px; background:linear-gradient(120deg,var(--cyan-soft),color-mix(in srgb,var(--violet) 10%,transparent)); border:1px solid color-mix(in srgb,var(--cyan) 42%,var(--line)); border-radius:11px; color:var(--cyan); }
@@ -132,7 +132,7 @@ kbd { border:1px solid var(--line-strong); border-radius:5px; padding:2px 6px; f
 .avatar { border:0; width:31px; height:31px; border-radius:9px; color:var(--accent-fg); background:var(--cyan); font-weight:800; font-size:10px; }
 .workspace { padding:39px 34px 70px; max-width:1580px; margin:auto; }
 .page-heading { display:flex; justify-content:space-between; gap:20px; align-items:flex-end; margin-bottom:28px; }
-.eyebrow,.drawer-eyebrow { color:var(--muted-2); font:500 10px 'DM Mono',monospace; letter-spacing:.13em; display:flex; align-items:center; gap:7px; }
+.eyebrow,.drawer-eyebrow { color:var(--muted-2); font:500 10px 'Deck JB Mono',monospace; letter-spacing:.13em; display:flex; align-items:center; gap:7px; }
 .heading-divider { width:1px; height:12px; background:var(--line-strong); }
 h1,h2,h3,p { margin:0; }
 h1 { font-size:31px; letter-spacing:-.06em; line-height:1.12; margin:10px 0 7px; }
@@ -146,11 +146,11 @@ h1 em { font-style:normal; color:var(--cyan); }
 .stat-card.amber .stat-icon{color:var(--amber);background:color-mix(in srgb,var(--amber) 14%,transparent)}
 .stat-card.green .stat-icon{color:var(--green);background:color-mix(in srgb,var(--green) 14%,transparent)}
 .stat-card span,.stat-card small { display:block; color:var(--muted); font-size:10px; }
-.stat-card strong { display:block; font:500 19px 'DM Mono',monospace; letter-spacing:-.05em; margin:4px 0 3px; }
+.stat-card strong { display:block; font:500 19px 'Deck JB Mono',monospace; letter-spacing:-.05em; margin:4px 0 3px; }
 .stat-card small { color:var(--muted-2); font-size:10px; }
 .list-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:15px; margin-bottom:16px; }
 .list-heading h2 { font-size:19px; letter-spacing:-.04em; display:flex; align-items:center; gap:9px; }
-.list-heading h2 span { font:500 11px 'DM Mono',monospace; color:var(--muted-2); padding:3px 7px; border:1px solid var(--line); border-radius:5px; }
+.list-heading h2 span { font:500 11px 'Deck JB Mono',monospace; color:var(--muted-2); padding:3px 7px; border:1px solid var(--line); border-radius:5px; }
 .view-controls { display:inline-flex; gap:3px; margin-left:15px; vertical-align:middle; }
 .view-controls button { display:inline-flex; align-items:center; gap:5px; border:0; padding:5px 8px; background:transparent; color:var(--muted-2); border-radius:6px; font-size:11px; }
 .view-controls button.active { color:var(--text); background:var(--surface-2); }
@@ -160,7 +160,7 @@ h1 em { font-style:normal; color:var(--cyan); }
 .search-note button { border:0; background:transparent; color:var(--cyan); margin-left:4px; padding:0; font-size:11px; }
 .table-shell { border:1px solid var(--line); border-radius:13px; overflow:auto; background:var(--surface); box-shadow:var(--shadow); }
 .table-shell table { width:100%; border-collapse:collapse; min-width:940px; }
-.table-shell th { height:43px; color:var(--muted-2); background:var(--surface-2); font:500 10px 'DM Mono',monospace; text-align:left; letter-spacing:.03em; white-space:nowrap; border-bottom:1px solid var(--line); }
+.table-shell th { height:43px; color:var(--muted-2); background:var(--surface-2); font:500 10px 'Deck JB Mono',monospace; text-align:left; letter-spacing:.03em; white-space:nowrap; border-bottom:1px solid var(--line); }
 .table-shell th:first-child,.table-shell td:first-child { padding-left:17px; }
 .table-shell th,.table-shell td { padding:0 10px; }
 .table-shell td { height:65px; border-bottom:1px solid var(--line); color:var(--muted); font-size:11px; white-space:nowrap; }
@@ -180,7 +180,7 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .state-icon.error{color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,transparent)}
 .torrent-name { min-width:0; }
 .torrent-name strong { display:block; color:var(--text); overflow:hidden; text-overflow:ellipsis; font-size:12px; font-weight:700; max-width:275px; }
-.torrent-name span { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--muted-2); font:10px 'DM Mono',monospace; margin-top:4px; max-width:275px; }
+.torrent-name span { display:block; overflow:hidden; text-overflow:ellipsis; color:var(--muted-2); font:10px 'Deck JB Mono',monospace; margin-top:4px; max-width:275px; }
 .state-badge { display:inline-flex; align-items:center; gap:6px; font-size:10px; }
 .state-badge i { display:block; width:6px; height:6px; border-radius:50%; background:var(--cyan); }
 .state-badge.seeding i{background:var(--violet)}
@@ -188,17 +188,17 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .state-badge.queued i{background:var(--amber)}
 .state-badge.error i{background:var(--danger)}
 .progress-wrap { display:flex; align-items:center; gap:8px; min-width:110px; }
-.progress-wrap>span { color:var(--text); font:500 10px 'DM Mono',monospace; width:33px; }
+.progress-wrap>span { color:var(--text); font:500 10px 'Deck JB Mono',monospace; width:33px; }
 .progress-track { width:88px; height:5px; border-radius:10px; background:var(--surface-3); overflow:hidden; }
 .progress-bar { height:100%; border-radius:inherit; background:var(--cyan); transition:width .4s ease; }
 .progress-bar.seeding{background:var(--violet)}
 .progress-bar.paused{background:var(--muted-2)}
 .progress-bar.queued{background:var(--amber)}
-.rate-cell { font:500 10px 'DM Mono',monospace; }
+.rate-cell { font:500 10px 'Deck JB Mono',monospace; }
 .rate-cell svg { vertical-align:-2px; margin-right:4px; }
 .rate-cell.down { color:var(--cyan); }
 .rate-cell.up { color:var(--violet); }
-.ratio-cell { color:var(--text); font-family:'DM Mono',monospace; }
+.ratio-cell { color:var(--text); font-family:'Deck JB Mono',monospace; }
 .row-menu { border:0; border-radius:6px; width:28px; height:28px; display:grid; place-items:center; background:transparent; color:var(--muted-2); }
 .row-menu:hover { color:var(--text); background:var(--surface-3); }
 .empty-table { min-height:260px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--muted); }
@@ -216,7 +216,7 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .bulk-bar { position:fixed; z-index:20; left:calc(50vw + 125px); bottom:22px; transform:translateX(-50%); display:flex; align-items:center; gap:16px; background:var(--surface-3); border:1px solid var(--line-strong); box-shadow:0 15px 40px rgba(0,0,0,.3); border-radius:12px; padding:8px 9px 8px 13px; }
 .sidebar-collapsed .bulk-bar { left:calc(50vw + 60px); }
 .bulk-count { font-size:12px; white-space:nowrap; }
-.bulk-count span { color:var(--cyan); font:500 14px 'DM Mono',monospace; }
+.bulk-count span { color:var(--cyan); font:500 14px 'Deck JB Mono',monospace; }
 .bulk-actions { display:flex; gap:2px; }
 .bulk-actions button { display:flex; align-items:center; gap:6px; border:0; background:transparent; color:var(--muted); border-radius:7px; padding:8px 9px; font-size:11px; }
 .bulk-actions button:hover { background:var(--surface); color:var(--text); }
@@ -225,7 +225,7 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 @keyframes slide { from{transform:translateX(100%)}to{transform:translateX(0)} }
 .drawer-head { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; padding:28px 25px 20px; border-bottom:1px solid var(--line); }
 .drawer-head h2 { font-size:15px; line-height:1.35; margin:8px 0 6px; max-width:290px; }
-.hash-button { border:0; padding:0; background:transparent; color:var(--muted-2); display:flex; align-items:center; gap:5px; font:10px 'DM Mono',monospace; }
+.hash-button { border:0; padding:0; background:transparent; color:var(--muted-2); display:flex; align-items:center; gap:5px; font:10px 'Deck JB Mono',monospace; }
 .hash-button:hover { color:var(--cyan); }
 .drawer-tabs { display:flex; padding:0 18px; border-bottom:1px solid var(--line); overflow:auto; }
 .drawer-tabs button { border:0; background:transparent; color:var(--muted-2); padding:13px 8px 11px; margin:0 5px; font-size:10px; text-transform:uppercase; letter-spacing:.06em; position:relative; white-space:nowrap; }
@@ -234,29 +234,29 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .drawer-content { padding:22px 25px 86px; }
 .drawer-progress { margin-bottom:23px; }
 .drawer-progress>div { display:flex; justify-content:space-between; margin-bottom:9px; font-size:11px; color:var(--muted); }
-.drawer-progress strong { color:var(--text); font:500 11px 'DM Mono',monospace; }
+.drawer-progress strong { color:var(--text); font:500 11px 'Deck JB Mono',monospace; }
 .drawer-progress .progress-wrap { display:block; }
 .drawer-progress .progress-track { width:100%; height:7px; }
 .drawer-progress .progress-wrap>span { display:none; }
 .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:17px 10px; padding-bottom:23px; border-bottom:1px solid var(--line); }
 .detail-item span { display:block; font-size:10px; color:var(--muted-2); margin-bottom:4px; }
-.detail-item strong { font:500 11px 'DM Mono',monospace; color:var(--text); }
+.detail-item strong { font:500 11px 'Deck JB Mono',monospace; color:var(--text); }
 .detail-section { margin-top:21px; }
-.section-label { display:block; color:var(--muted-2); font:500 10px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:.1em; margin-bottom:10px; }
-.path-box { display:flex; align-items:flex-start; gap:8px; padding:11px; border:1px solid var(--line); border-radius:8px; color:var(--muted); font:10px 'DM Mono',monospace; line-height:1.5; word-break:break-all; }
+.section-label { display:block; color:var(--muted-2); font:500 10px 'Deck JB Mono',monospace; text-transform:uppercase; letter-spacing:.1em; margin-bottom:10px; }
+.path-box { display:flex; align-items:flex-start; gap:8px; padding:11px; border:1px solid var(--line); border-radius:8px; color:var(--muted); font:10px 'Deck JB Mono',monospace; line-height:1.5; word-break:break-all; }
 .path-box svg { color:var(--cyan); flex:none; margin-top:1px; }
 .tracker-row { display:flex; align-items:center; gap:9px; }
 .tracker-favicon { width:29px; height:29px; display:grid; place-items:center; color:var(--cyan); background:var(--cyan-soft); border-radius:7px; }
 .tracker-row strong,.tracker-row span { display:block; font-size:11px; }
 .tracker-row span { color:var(--muted-2); font-size:10px; margin-top:3px; }
 .status-badge-ok { display:flex!important; align-items:center; gap:4px; color:var(--green)!important; margin-left:auto; }
-.files-toolbar { display:flex; justify-content:space-between; align-items:center; font:10px 'DM Mono',monospace; color:var(--muted); margin-bottom:13px; }
+.files-toolbar { display:flex; justify-content:space-between; align-items:center; font:10px 'Deck JB Mono',monospace; color:var(--muted); margin-bottom:13px; }
 .file-list { border:1px solid var(--line); border-radius:8px; overflow:hidden; }
 .file-row { min-height:43px; padding:8px 10px; display:grid; grid-template-columns:16px 1fr auto; align-items:center; gap:7px; position:relative; border-bottom:1px solid var(--line); font-size:10px; color:var(--text); }
 .file-row:last-child { border-bottom:0; }
 .file-row svg { color:var(--cyan); }
 .file-row span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.file-row small { color:var(--muted-2); font:9px 'DM Mono',monospace; }
+.file-row small { color:var(--muted-2); font:9px 'Deck JB Mono',monospace; }
 .file-row i { position:absolute; bottom:0; left:0; height:2px; background:var(--cyan); }
 .muted-empty { min-height:300px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; color:var(--muted); }
 .muted-empty h3 { color:var(--text); margin:12px 0 7px; font-size:14px; }
@@ -283,12 +283,12 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .drop-zone strong { font-size:13px; }
 .drop-zone>span { color:var(--muted-2); font-size:10px; margin-top:6px; }
 .file-chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin-top:15px; }
-.file-chips span { display:flex; align-items:center; gap:5px; color:var(--text); background:var(--surface-3); border:1px solid var(--line); padding:6px 7px; border-radius:6px; font:10px 'DM Mono',monospace; max-width:250px; }
+.file-chips span { display:flex; align-items:center; gap:5px; color:var(--text); background:var(--surface-3); border:1px solid var(--line); padding:6px 7px; border-radius:6px; font:10px 'Deck JB Mono',monospace; max-width:250px; }
 .file-chips span>svg { color:var(--cyan); }
 .file-chips button { border:0; background:transparent; display:grid; padding:0; color:var(--muted); }
 .link-panel { margin:22px 25px 18px; min-height:170px; border:1px solid var(--line); border-radius:11px; padding:22px; display:grid; grid-template-columns:25px 1fr; gap:3px 12px; color:var(--cyan); }
 .link-panel label { display:block; color:var(--text); font-size:11px; }
-.link-panel input,.link-panel textarea,.path-label input { display:block; width:100%; margin-top:8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--surface-2); color:var(--text); outline:0; padding:9px 10px; resize:vertical; font:11px 'DM Mono',monospace; }
+.link-panel input,.link-panel textarea,.path-label input { display:block; width:100%; margin-top:8px; border:1px solid var(--line-strong); border-radius:7px; background:var(--surface-2); color:var(--text); outline:0; padding:9px 10px; resize:vertical; font:11px 'Deck JB Mono',monospace; }
 .link-panel textarea { min-height:73px; }
 .link-panel span { grid-column:2; color:var(--muted-2); font-size:10px; line-height:1.4; }
 .add-options { margin:0 25px 20px; padding:14px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -318,13 +318,13 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .login-form input { display:block; width:100%; height:43px; margin-top:7px; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--text); border-radius:8px; padding:0 12px; outline:0; }
 .login-form input:focus { border-color:var(--cyan); }
 .form-error { display:flex; gap:7px; align-items:center; padding:9px 10px; border:1px solid color-mix(in srgb,var(--danger) 48%,var(--line)); background:color-mix(in srgb,var(--danger) 12%,transparent); border-radius:7px; color:var(--danger); font-size:10px; margin:2px 0 13px; }
-.login-foot { margin-top:21px; padding-top:15px; border-top:1px solid var(--line); display:flex; justify-content:space-between; color:var(--muted-2); font:10px 'DM Mono',monospace; }
+.login-foot { margin-top:21px; padding-top:15px; border-top:1px solid var(--line); display:flex; justify-content:space-between; color:var(--muted-2); font:10px 'Deck JB Mono',monospace; }
 .login-foot span:first-child { display:flex; align-items:center; gap:7px; }
 .spin { animation:spin 1s linear infinite; }
 @keyframes spin{to{transform:rotate(360deg)}}
 .context-menu { max-height:calc(100dvh - 24px); overflow:auto; }
 .queue-section { padding:4px 2px; }
-.queue-section>span { display:block; padding:2px 7px 7px; color:var(--muted-2); font:500 9px 'DM Mono',monospace; letter-spacing:.08em; }
+.queue-section>span { display:block; padding:2px 7px 7px; color:var(--muted-2); font:500 9px 'Deck JB Mono',monospace; letter-spacing:.08em; }
 .context-menu .queue-action-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
 .context-menu .queue-action-grid button { width:auto; min-width:0; justify-content:flex-start; border:1px solid var(--line); background:var(--surface-2); color:var(--muted); }
 .context-menu .queue-action-grid button:hover { border-color:var(--cyan); color:var(--text); background:var(--cyan-soft); }
@@ -338,18 +338,18 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .move-storage-body>label>span { display:block; margin:7px 0 7px; color:var(--muted-2); font-size:10px; }
 .move-path-input { display:flex; align-items:center; gap:9px; min-height:44px; padding:0 11px; border:1px solid var(--line-strong); border-radius:8px; color:var(--cyan); background:var(--surface-2); }
 .move-path-input:focus-within { border-color:var(--cyan); box-shadow:0 0 0 2px var(--cyan-soft); }
-.move-path-input input { flex:1; min-width:0; border:0; outline:0; color:var(--text); background:transparent; font:11px 'DM Mono',monospace; }
+.move-path-input input { flex:1; min-width:0; border:0; outline:0; color:var(--text); background:transparent; font:11px 'Deck JB Mono',monospace; }
 .move-storage-modal .modal-foot { justify-content:flex-end; }
-.file-wanted-toggle { justify-self:end; min-width:70px; padding:5px 7px; border:1px solid var(--line); border-radius:6px; color:var(--cyan); background:var(--surface-2); font:500 9px 'DM Mono',monospace; }
-.file-priority { min-width:70px; padding:5px 6px; border:1px solid var(--line); border-radius:6px; color:var(--text); background:var(--surface-2); font:500 9px 'DM Mono',monospace; }
+.file-wanted-toggle { justify-self:end; min-width:70px; padding:5px 7px; border:1px solid var(--line); border-radius:6px; color:var(--cyan); background:var(--surface-2); font:500 9px 'Deck JB Mono',monospace; }
+.file-priority { min-width:70px; padding:5px 6px; border:1px solid var(--line); border-radius:6px; color:var(--text); background:var(--surface-2); font:500 9px 'Deck JB Mono',monospace; }
 .file-priority:focus { outline:2px solid var(--cyan); outline-offset:1px; }
-.files-selection-bar { display:flex; align-items:center; justify-content:space-between; min-height:28px; margin-bottom:8px; color:var(--muted-2); font:10px 'DM Mono',monospace; }
+.files-selection-bar { display:flex; align-items:center; justify-content:space-between; min-height:28px; margin-bottom:8px; color:var(--muted-2); font:10px 'Deck JB Mono',monospace; }
 .folder-actions { display:flex; gap:6px; align-items:center; }
 .add-file-chip { display:inline-flex; align-items:center; gap:6px; }
 .add-file-chip input { accent-color:var(--cyan); }
-.add-file-priority { min-width:62px; padding:3px 4px; border:1px solid var(--line); border-radius:5px; color:var(--text); background:var(--surface-2); font:9px 'DM Mono',monospace; }
+.add-file-priority { min-width:62px; padding:3px 4px; border:1px solid var(--line); border-radius:5px; color:var(--text); background:var(--surface-2); font:9px 'Deck JB Mono',monospace; }
 .allocation-label { display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--muted); font-size:10px; }
-.allocation-label select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; color:var(--text); background:var(--surface-2); font:10px 'DM Mono',monospace; }
+.allocation-label select { padding:6px 8px; border:1px solid var(--line); border-radius:6px; color:var(--text); background:var(--surface-2); font:10px 'Deck JB Mono',monospace; }
 .duplicate-warning { display:flex; align-items:center; gap:7px; margin-top:10px; padding:8px 10px; border:1px solid color-mix(in srgb,var(--amber) 50%,var(--line)); border-radius:7px; color:var(--amber); background:color-mix(in srgb,var(--amber) 12%,transparent); font-size:10px; }
 .sort-button { border:0; padding:0; color:inherit; background:transparent; font:inherit; cursor:pointer; }
 .sort-button:hover { color:var(--cyan); }
@@ -361,7 +361,7 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .column-chooser-backdrop { z-index:2147482400!important; overflow-y:auto!important; overscroll-behavior:contain; pointer-events:auto!important; }
 .column-chooser-modal { width:min(680px,100%); max-height:calc(100dvh - 40px); overflow:auto; border:1px solid var(--line-strong); border-radius:16px; background:var(--surface); box-shadow:0 30px 90px rgba(0,0,0,.52); animation:deck-modal-pop .2s ease; }
 .column-chooser-head { min-height:92px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:0 24px; border-bottom:1px solid var(--line); }
-.column-chooser-head>div>span { display:block; margin-bottom:5px; color:var(--cyan); font:700 10px 'DM Mono',monospace; letter-spacing:.11em; }
+.column-chooser-head>div>span { display:block; margin-bottom:5px; color:var(--cyan); font:700 10px 'Deck JB Mono',monospace; letter-spacing:.11em; }
 .column-chooser-head h2 { margin:0; color:var(--text); font-size:22px; letter-spacing:-.035em; }
 .column-chooser-head .icon-button { width:42px; height:42px; flex:none; }
 .column-chooser-content { padding:20px 24px 24px; }
@@ -377,10 +377,10 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .column-chooser-foot .primary-button { min-width:82px; }
 @media (max-width:760px) { .column-chooser-backdrop { display:block!important; padding:12px!important; }.column-chooser-modal { min-height:calc(100dvh - 24px); max-height:none; margin:0 auto; }.column-chooser-head { min-height:76px; padding:0 16px; }.column-chooser-content { padding:17px 16px 20px; }.column-chooser-options { grid-template-columns:1fr; }.column-chooser-options label { min-height:52px; }.column-chooser-foot { padding:15px 16px; }.column-chooser-foot .primary-button { min-height:44px; } }
 .table-shell table.hide-state th:nth-child(3),.table-shell table.hide-state td:nth-child(3),.table-shell table.hide-progress th:nth-child(4),.table-shell table.hide-progress td:nth-child(4),.table-shell table.hide-size th:nth-child(5),.table-shell table.hide-size td:nth-child(5),.table-shell table.hide-download th:nth-child(6),.table-shell table.hide-download td:nth-child(6),.table-shell table.hide-upload th:nth-child(7),.table-shell table.hide-upload td:nth-child(7),.table-shell table.hide-eta th:nth-child(8),.table-shell table.hide-eta td:nth-child(8),.table-shell table.hide-ratio th:nth-child(9),.table-shell table.hide-ratio td:nth-child(9),.table-shell table.hide-seeds th:nth-child(10),.table-shell table.hide-seeds td:nth-child(10),.table-shell table.hide-peers th:nth-child(11),.table-shell table.hide-peers td:nth-child(11),.table-shell table.hide-added th:nth-child(12),.table-shell table.hide-added td:nth-child(12),.table-shell table.hide-seedingTime th:nth-child(13),.table-shell table.hide-seedingTime td:nth-child(13),.table-shell table.hide-tracker th:nth-child(14),.table-shell table.hide-tracker td:nth-child(14) { display:none; }
-.free-space-status { color:var(--muted-2); font:9px 'DM Mono',monospace; }
+.free-space-status { color:var(--muted-2); font:9px 'Deck JB Mono',monospace; }
 .magnet-preview { display:flex; flex-direction:column; gap:5px; margin-top:12px; padding:10px; border:1px solid var(--line); border-radius:7px; background:var(--surface-2); }
 .magnet-preview strong { color:var(--text); font-size:11px; }
-.magnet-preview span { color:var(--muted-2); font:9px 'DM Mono',monospace; word-break:break-all; }
+.magnet-preview span { color:var(--muted-2); font:9px 'Deck JB Mono',monospace; word-break:break-all; }
 .file-select { width:14px; height:14px; accent-color:var(--cyan); }
 .file-row small { white-space:nowrap; }
 .file-row { grid-template-columns:16px 16px 1fr auto auto auto; }
@@ -392,7 +392,7 @@ input[type=checkbox]:focus-visible,button:focus-visible,input:focus-visible,text
 .action-toast { position:fixed; z-index:60; left:50%; bottom:24px; transform:translateX(-50%); display:flex; align-items:center; gap:8px; max-width:min(430px,calc(100vw - 24px)); padding:11px 14px; border:1px solid color-mix(in srgb,var(--green) 55%,var(--line)); border-radius:9px; color:var(--text); background:var(--surface-3); box-shadow:var(--shadow); font-size:11px; }
 .action-toast svg { flex:none; color:var(--green); }
 @media (max-width:1100px){.sidebar{width:220px}.workspace{padding-left:24px;padding-right:24px}.topbar{padding:0 24px}.bulk-bar{left:calc(50vw + 110px)}.sidebar-collapsed .bulk-bar{left:calc(50vw + 60px)}.stats-grid{gap:9px}.stat-card{padding:13px}.stat-card strong{font-size:16px}.detail-drawer{width:370px}.drawer-footer{width:369px}}
-@media (max-width:760px){.sidebar{display:none}.topbar{height:auto;min-height:120px;padding:15px 16px 13px;display:grid;grid-template-columns:1fr auto;gap:13px 10px}.mobile-brand{display:block}.mobile-brand .brand strong{font-size:15px}.top-actions{margin:0;gap:2px}.connection-pill{display:none}.search-wrap{grid-column:1/-1;grid-row:2;max-width:none;width:100%}.mobile-stats{display:flex;align-items:center;gap:14px;color:var(--muted);font:10px 'DM Mono',monospace}.mobile-stats span{display:flex;align-items:center;gap:4px}.workspace{padding:26px 16px 60px}.page-heading{align-items:flex-start;flex-direction:column;margin-bottom:24px}.page-heading h1{font-size:27px}.page-heading .primary-button{width:100%}.stats-grid{grid-template-columns:1fr 1fr;margin-bottom:30px}.stat-card{min-height:79px}.stat-card strong{font-size:14px}.stat-card small{font-size:9px}.stat-card span{font-size:9px}.stat-icon{width:28px;height:28px}.list-heading{align-items:flex-start;flex-direction:column}.list-heading>div:first-child{width:100%}.list-actions{width:100%}.list-actions button{flex:1}.view-controls{float:right;margin:0}.table-shell{border-radius:10px}.bulk-bar,.sidebar-collapsed .bulk-bar{left:12px;right:12px;bottom:12px;transform:none;padding:7px 8px}.bulk-actions{flex:1;justify-content:flex-end}.bulk-actions button{padding:8px 6px}.bulk-actions button:not(:first-child){font-size:0}.bulk-actions button svg{margin:0}.bulk-count{font-size:10px}.detail-drawer{width:100%;}.drawer-footer{width:100%}.context-menu{right:16px!important}.login-shell{padding:17px}.login-card{padding:28px 24px 21px}.login-card>.brand{margin-bottom:53px}.login-intro h1{font-size:31px}.modal-backdrop{padding:10px}.add-modal{max-height:calc(100vh - 20px);overflow:auto}.modal-head{padding:20px 18px 15px}.add-tabs{padding:0 13px}.add-tabs button{padding:11px 7px;font-size:10px}.drop-zone,.link-panel{margin-left:18px;margin-right:18px}.add-options{margin-left:18px;margin-right:18px}.modal-foot{padding:0 18px 18px;align-items:flex-end;flex-direction:column}.modal-foot>span{align-self:flex-start}.modal-foot .primary-button{width:100%}}
+@media (max-width:760px){.sidebar{display:none}.topbar{height:auto;min-height:120px;padding:15px 16px 13px;display:grid;grid-template-columns:1fr auto;gap:13px 10px}.mobile-brand{display:block}.mobile-brand .brand strong{font-size:15px}.top-actions{margin:0;gap:2px}.connection-pill{display:none}.search-wrap{grid-column:1/-1;grid-row:2;max-width:none;width:100%}.mobile-stats{display:flex;align-items:center;gap:14px;color:var(--muted);font:10px 'Deck JB Mono',monospace}.mobile-stats span{display:flex;align-items:center;gap:4px}.workspace{padding:26px 16px 60px}.page-heading{align-items:flex-start;flex-direction:column;margin-bottom:24px}.page-heading h1{font-size:27px}.page-heading .primary-button{width:100%}.stats-grid{grid-template-columns:1fr 1fr;margin-bottom:30px}.stat-card{min-height:79px}.stat-card strong{font-size:14px}.stat-card small{font-size:9px}.stat-card span{font-size:9px}.stat-icon{width:28px;height:28px}.list-heading{align-items:flex-start;flex-direction:column}.list-heading>div:first-child{width:100%}.list-actions{width:100%}.list-actions button{flex:1}.view-controls{float:right;margin:0}.table-shell{border-radius:10px}.bulk-bar,.sidebar-collapsed .bulk-bar{left:12px;right:12px;bottom:12px;transform:none;padding:7px 8px}.bulk-actions{flex:1;justify-content:flex-end}.bulk-actions button{padding:8px 6px}.bulk-actions button:not(:first-child){font-size:0}.bulk-actions button svg{margin:0}.bulk-count{font-size:10px}.detail-drawer{width:100%;}.drawer-footer{width:100%}.context-menu{right:16px!important}.login-shell{padding:17px}.login-card{padding:28px 24px 21px}.login-card>.brand{margin-bottom:53px}.login-intro h1{font-size:31px}.modal-backdrop{padding:10px}.add-modal{max-height:calc(100vh - 20px);overflow:auto}.modal-head{padding:20px 18px 15px}.add-tabs{padding:0 13px}.add-tabs button{padding:11px 7px;font-size:10px}.drop-zone,.link-panel{margin-left:18px;margin-right:18px}.add-options{margin-left:18px;margin-right:18px}.modal-foot{padding:0 18px 18px;align-items:flex-end;flex-direction:column}.modal-foot>span{align-self:flex-start}.modal-foot .primary-button{width:100%}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 /* Hosted and iPhone-specific refinements.  The add/drop interaction is React-owned. */
 html,body,#root,#deluge-deck-root{min-height:100%;max-width:100%;overflow-x:hidden}
@@ -407,15 +407,15 @@ html,body,#root,#deluge-deck-root{min-height:100%;max-width:100%;overflow-x:hidd
 .option-toggle span{display:grid;gap:3px}
 .option-toggle strong{font-size:10px;color:var(--text)}
 .option-toggle small{font-size:9px;color:var(--muted-2);line-height:1.35}
-.option-save-message{margin-top:8px;color:var(--green);font:10px 'DM Mono',monospace}
-.folder-priority-button{margin-left:auto;border:1px solid var(--line-strong);border-radius:6px;padding:5px 8px;background:var(--surface-2);color:var(--muted);font:9px 'DM Mono',monospace}
+.option-save-message{margin-top:8px;color:var(--green);font:10px 'Deck JB Mono',monospace}
+.folder-priority-button{margin-left:auto;border:1px solid var(--line-strong);border-radius:6px;padding:5px 8px;background:var(--surface-2);color:var(--muted);font:9px 'Deck JB Mono',monospace}
 .folder-priority-button:hover{border-color:var(--cyan);color:var(--cyan)}
 .inline-rename{display:flex;align-items:center;gap:3px;min-width:0}
-.inline-rename input{min-width:0;width:100%;padding:5px 6px;border:1px solid var(--cyan);border-radius:5px;background:var(--surface-2);color:var(--text);font:10px 'DM Mono',monospace}
+.inline-rename input{min-width:0;width:100%;padding:5px 6px;border:1px solid var(--cyan);border-radius:5px;background:var(--surface-2);color:var(--text);font:10px 'Deck JB Mono',monospace}
 .inline-rename .icon-button{min-width:24px;min-height:24px;width:24px;height:24px;padding:0}
 .host-add-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px;margin-top:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
 .host-add-form label{display:grid;gap:5px;color:var(--muted);font-size:10px}
-.host-add-form input{width:100%;padding:8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);font:10px 'DM Mono',monospace}
+.host-add-form input{width:100%;padding:8px;border:1px solid var(--line-strong);border-radius:6px;background:var(--surface);color:var(--text);font:10px 'Deck JB Mono',monospace}
 .host-add-form label:nth-child(3),.host-add-form label:nth-child(4),.host-add-form>div{grid-column:1/-1}
 .host-add-form>div{display:flex;justify-content:flex-end;gap:8px}
 .host-card-wrap{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
@@ -458,7 +458,7 @@ html.deluge-deck-hosted [data-deluge-deck-legacy="true"],html.deluge-deck-hosted
 /* Native Deluge Preferences is centered and adopts the active Deck palette. */
 /* Row actions use the same anchored popover treatment as the theme menu. */
 .context-menu{position:fixed;z-index:60;min-width:205px;padding:6px;background:var(--surface);border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow);animation:deck-modal-pop .15s ease}
-.context-menu strong{padding:8px 9px;color:var(--muted-2);font:500 9px 'DM Mono',monospace;letter-spacing:.04em}
+.context-menu strong{padding:8px 9px;color:var(--muted-2);font:500 9px 'Deck JB Mono',monospace;letter-spacing:.04em}
 .context-menu button{min-height:36px;padding:7px 9px;gap:8px;border-radius:7px}
 .context-menu button:hover{background:var(--surface-3);color:var(--text)}
 /* Final responsive layout rules. Search stays in the topbar flow rather than
@@ -708,7 +708,7 @@ html.deluge-deck-hosted [data-deluge-deck-legacy="true"],html.deluge-deck-hosted
   color:var(--text);
   background:linear-gradient(145deg,color-mix(in srgb,var(--surface-3) 75%,white),var(--surface-2));
   box-shadow:inset 0 1px rgba(255,255,255,.12),0 3px 0 color-mix(in srgb,var(--bg) 72%,black),0 5px 8px rgba(0,0,0,.25);
-  font:500 13px 'DM Mono',monospace;
+  font:500 13px 'Deck JB Mono',monospace;
 }
 .preferences-card.native-preferences {
   align-items:center;
@@ -947,14 +947,14 @@ tbody tr:hover .state-icon {
 .global-trigger[aria-expanded="true"]>svg{display:none}
 .global-trigger[aria-expanded="true"]:before{content:"×";font-size:23px;font-weight:400;line-height:1}
 .popover-heading{display:flex;align-items:center;justify-content:space-between;padding:3px 3px 13px;border-bottom:1px solid var(--line)}
-.popover-heading>div span,.manager-head>div>span,.panel-label{display:block;color:var(--muted-2);font:700 9px 'DM Mono',monospace;letter-spacing:.11em}
+.popover-heading>div span,.manager-head>div>span,.panel-label{display:block;color:var(--muted-2);font:700 9px 'Deck JB Mono',monospace;letter-spacing:.11em}
 .popover-heading strong{display:block;margin-top:3px;color:var(--text);font-size:18px;letter-spacing:-.035em}
 .popover-heading>svg{color:var(--cyan)}
 .health-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding:12px 0}
 .health-grid>div{min-width:0;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px;padding:10px 8px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
 .health-grid>div>svg,.health-orb{grid-row:1/3;color:var(--cyan)}
 .health-grid>div>span:not(.health-orb){color:var(--muted-2);font-size:9px;white-space:nowrap}
-.health-grid>div>strong{overflow:hidden;color:var(--text);font:700 10px 'DM Mono',monospace;text-overflow:ellipsis;white-space:nowrap}
+.health-grid>div>strong{overflow:hidden;color:var(--text);font:700 10px 'Deck JB Mono',monospace;text-overflow:ellipsis;white-space:nowrap}
 .health-orb.healthy{color:var(--green)}
 .health-orb.blocked{color:var(--danger)}
 .session-operations{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
@@ -967,9 +967,9 @@ tbody tr:hover .state-icon {
 .limit-form label>span{display:flex;align-items:center;gap:7px}
 .limit-form label>span svg{color:var(--muted)}
 .limit-form label>div{display:flex;align-items:center;height:35px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface)}
-.limit-form input{min-width:0;width:100%;height:33px;padding:0 8px;border:0;outline:0;color:var(--text);background:transparent;font:600 11px 'DM Mono',monospace}
+.limit-form input{min-width:0;width:100%;height:33px;padding:0 8px;border:0;outline:0;color:var(--text);background:transparent;font:600 11px 'Deck JB Mono',monospace}
 .limit-form input:focus{box-shadow:inset 0 0 0 2px var(--cyan)}
-.limit-form label small{padding-right:8px;color:var(--muted-2);font:9px 'DM Mono',monospace;white-space:nowrap}
+.limit-form label small{padding-right:8px;color:var(--muted-2);font:9px 'Deck JB Mono',monospace;white-space:nowrap}
 .limit-form>p{margin:0;color:var(--muted-2);font-size:9px}
 .limit-form>.primary-button{justify-self:end;min-height:37px;padding:0 13px}
 .control-message{display:flex;align-items:center;gap:7px;margin-top:9px;padding:8px 9px;border:1px solid var(--line);border-radius:7px;font-size:10px}
@@ -1014,7 +1014,7 @@ tbody tr:hover .state-icon {
 .host-signal.online{color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--surface-3))}
 .host-card strong,.host-card small{display:block}
 .host-card strong{font-size:13px}
-.host-card small{margin-top:3px;color:var(--muted-2);font:9px 'DM Mono',monospace}
+.host-card small{margin-top:3px;color:var(--muted-2);font:9px 'Deck JB Mono',monospace}
 .host-status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:9px}
 .host-status i{width:7px;height:7px;border-radius:50%;background:var(--muted-2)}
 .host-card.connected .host-status i{background:var(--green)}
@@ -1746,7 +1746,7 @@ tbody tr:hover .state-icon {
 .payload-review-heading span,
 .torrent-payload-group>span { color:var(--muted-2); font-size:10px; }
 .torrent-payload-group { gap:5px; margin-top:10px; }
-.torrent-payload-group>strong { color:var(--cyan); font:600 10px 'DM Mono',monospace; overflow-wrap:anywhere; }
+.torrent-payload-group>strong { color:var(--cyan); font:600 10px 'Deck JB Mono',monospace; overflow-wrap:anywhere; }
 .payload-file-row {
   align-items:center;
   gap:8px;
@@ -1761,5 +1761,5 @@ tbody tr:hover .state-icon {
 .payload-file-row:hover { border-color:var(--cyan); background:var(--cyan-soft); }
 .payload-file-row input { flex:none; accent-color:var(--cyan); }
 .payload-file-row span { min-width:0; flex:1; overflow-wrap:anywhere; font-size:10px; }
-.payload-file-row small { flex:none; color:var(--muted-2); font:9px 'DM Mono',monospace; }
+.payload-file-row small { flex:none; color:var(--muted-2); font:9px 'Deck JB Mono',monospace; }
 .payload-error { color:var(--danger)!important; }
