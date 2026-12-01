@@ -1,4 +1,4 @@
-## Unreleased
+## 1.1.11 — readable monospace text, README screenshots
 
 - Fix monospace text (details values, section labels, the desktop status bar) falling back to the system's Courier: it asked for DM Mono, which left with the removed themes. It now uses the bundled JetBrains Mono.
 - The demo server has a speed history, and its release-style demo torrent is now Sintel, the Blender Foundation's open movie.

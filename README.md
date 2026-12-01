@@ -54,7 +54,7 @@ Everything else from upstream stays: live transfer status, safe add and remove f
 ## Install
 
 1. Download the `.egg` from the [latest release](https://github.com/PunctualPuffin/deluge-deck-mobile/releases/latest).
-2. **Match the Python tag to your Deluge.** Release eggs are built as `py3.14`, but Deluge only loads eggs whose `pyX.Y` tag matches the Python it runs on. The egg is pure Python, so renaming it is safe. For example, Deluge on Python 3.12 needs `DelugeDeck-1.1.10-py3.12.egg`. `deluged --version` shows which Python your Deluge uses.
+2. **Match the Python tag to your Deluge.** Release eggs are built as `py3.14`, but Deluge only loads eggs whose `pyX.Y` tag matches the Python it runs on. The egg is pure Python, so renaming it is safe. For example, Deluge on Python 3.12 needs `DelugeDeck-1.1.11-py3.12.egg`. `deluged --version` shows which Python your Deluge uses.
 3. In Deluge, open **Preferences → Plugins → Install Plugin**, pick the egg, and enable **DelugeDeck**. Restart Deluge when replacing an older version, because Deluge caches plugin code.
 4. Open your usual Deluge Web address. Deck uses Deluge Web's existing host, port, password and TLS settings.
 
