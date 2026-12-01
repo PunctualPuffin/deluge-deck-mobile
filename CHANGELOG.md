@@ -1,3 +1,17 @@
+## 1.1.14 — much lighter on CPU
+
+Measured with the new `npm run profile` on a desktop-sized window, against Deluge 2.2 with 300 torrents (3 downloading), over 30 seconds of the page sitting open:
+
+| | 1.1.13 | 1.1.14 |
+|---|---|---|
+| GPU process | 21.7% of a core | 0.2% |
+| Page (renderer) process | 9.6% | 2.8% |
+| Torrent list traffic | 781 KB/min | 461 KB/min |
+
+- Decorative animations no longer run forever: the bobbing download and seed icons, the sweep across progress bars, and the bouncing stat and logo bars kept the browser drawing 60 frames a second while anything was downloading or seeding. Loading spinners still spin.
+- Deluge's own interface, hidden underneath Deck, no longer refreshes its torrent list every 2 seconds while Deck is on screen. It used to fetch and render every torrent a second time, and each re-render of its hidden table made Deck's page watcher search the document hundreds of times. If Deck is not running, Deluge's interface refreshes as before.
+- New `npm run profile` (scripts/profile-hosted.mjs): opens any Deluge Web with Deck in headless Chrome and reports CPU per browser process, never-ending animations, `/json` calls by method and size, and JavaScript time by file and function.
+
 ## 1.1.13 — leave select mode from the bar, full-width phone header
 
 - Phones: the selection bar has a × on the left that leaves select mode, so it can be left without scrolling back to the top of a long list. The bar now stays up for as long as select mode is on, even with nothing ticked (its actions are disabled then), and the add button gives way to it. On desktop the same × clears the selection.
