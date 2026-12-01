@@ -961,3 +961,19 @@ test('phone torrent rows show the tracker icon before the name', async () => {
   const ui = await source();
   assert.match(ui, /<strong className="mobile-transfer-name">\{t\.tracker_host && <TrackerFavicon host=\{t\.tracker_host\} \/>\}\{t\.name\}<\/strong>/);
 });
+
+test('phone rows start selecting on a long-press and show the date added', async () => {
+  const ui = await readFile(path.join(root, 'src/main.jsx'), 'utf8');
+  const list = ui.slice(ui.indexOf('function MobileTorrentList('), ui.indexOf('function TorrentTable('));
+  assert.match(ui, /const LONG_PRESS_MS = 450;/);
+  assert.match(list, /onPointerDown=\{event => startPress\(event, t\.hash\)\}/);
+  for (const cancel of ['onPointerUp', 'onPointerCancel', 'onPointerLeave']) assert.match(list, new RegExp(`${cancel}=\\{cancelPress\\}`));
+  assert.match(list, /onPointerMove=\{movePress\}/, 'scrolling cancels a long-press');
+  assert.match(list, /setSelecting\(true\);\s*setSelected\(current => \(current\.has\(hash\) \? current : new Set\(current\)\.add\(hash\)\)\);/);
+  assert.match(list, /if \(suppressClick\.current\) \{ suppressClick\.current = false; return; \}/, 'lifting the finger does not untick the row');
+  assert.match(list, /const added = addedDate\(t\.time_added, now\);/);
+  assert.match(list, /<time className="mobile-transfer-added" dateTime=\{added\.iso\} title=\{`Added \$\{added\.full\}`\}>\{added\.label\}<\/time>/);
+  const css = await readFile(path.join(root, 'src/mobile-first.css'), 'utf8');
+  assert.match(css, /\.mobile-transfer-open \{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; \}/);
+  assert.match(css, /\.bulk-bar \.bulk-actions button \{\s*flex-direction:column;[^}]*font:600 10px/, 'selection actions are labelled on phones');
+});

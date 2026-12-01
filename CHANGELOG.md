@@ -1,3 +1,10 @@
+## Unreleased
+
+- Phones: long-press a torrent to start selecting with it ticked (Select still works too). Tapping rows then ticks more; Done clears. Scrolling cancels a long-press, and iOS no longer starts a text selection or callout on a held row.
+- Phones: the selection bar labels its actions (Resume, Pause, Recheck, Remove) instead of showing bare icons.
+- Phones: each torrent row shows when it was added, on the name line like a mail list: the time today, "Yesterday", the weekday within a week, then the date.
+- Demo: torrents are added relative to start-up (40 minutes ago, yesterday, three days ago, 40 days ago), so the README screenshots show each date style.
+
 ## 1.1.11 — readable monospace text, README screenshots
 
 - Fix monospace text (details values, section labels, the desktop status bar) falling back to the system's Courier: it asked for DM Mono, which left with the removed themes. It now uses the bundled JetBrains Mono.

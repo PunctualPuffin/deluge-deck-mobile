@@ -43,8 +43,9 @@ Taken from the built-in demo, which uses made-up and openly licensed torrents.
 - **Home-screen app:** opens full screen with a dark status bar and its own icon, and no light page shows when you scroll past the ends.
 - **Compact list:** each torrent is one line for the name, a thin progress bar, and one line for state, rates and ETA.
 - **Filter by tracker:** chips on phones and a Trackers section in the desktop sidebar, with counts.
+- **Select several on phones:** long-press a torrent (or tap Select) to tick more, then resume, pause, recheck or remove them together.
 - **Tracker icons:** looked up automatically, or set your own in Preferences → Tracker icons. Your icons are stored in Deluge, so every device shows them.
-- **Newest first:** the library always opens sorted by date added, newest first. "Date added" is also a sort option.
+- **Newest first:** the library always opens sorted by date added, newest first, and each phone row shows when it was added. "Date added" is also a sort option.
 - **Download folder filled in:** the add-torrent dialog starts with Deluge's default download location, and adding by URL comes first.
 - **Stay signed in:** "Keep me signed in on this device" remembers the Web password in that browser and signs back in when Deluge's session expires. The password is stored in plain text in the browser's storage, so turn it off on shared devices.
 - **One theme:** only Darkhand is kept.

@@ -70,6 +70,7 @@ import { REFRESH_OPTIONS } from './app/refresh-options.js';
 import { installStandaloneClass, preventIOSFocusZoom } from './app/ios-viewport.js';
 import { rememberedLogin, signInWithRememberedLogin } from './app/remembered-login.js';
 import { trackerIconKey, trackerIconsApi, iconFromFile, iconFromUrl } from './app/tracker-icons.js';
+import { addedDate } from './app/added-date.js';
 import { TorrentNetworkDetails } from './app/TorrentNetworkDetails.jsx';
 import { DarkhandOverview, DarkhandSwitches, DarkhandDetails } from './app/Darkhand.jsx';
 import './styles.css';
@@ -1755,6 +1756,10 @@ function SelectAllTorrents({ torrents, selected, setSelected }) {
   );
 }
 
+// Holding a row this long starts selecting with that torrent ticked, as in
+// the phone's own apps. Moving the finger further than this cancels it.
+const LONG_PRESS_MS = 450;
+const LONG_PRESS_SLOP = 10;
 function MobileTorrentList({ torrents, selected, setSelected, onOpen, onMenu, loading, onAdd, sort, setSort }) {
   const listRef = useRef(null);
   const [selecting, setSelecting] = useState(false);
@@ -1765,6 +1770,34 @@ function MobileTorrentList({ torrents, selected, setSelected, onOpen, onMenu, lo
     next.has(hash) ? next.delete(hash) : next.add(hash);
     return next;
   });
+  const press = useRef(null);
+  const suppressClick = useRef(false);
+  const cancelPress = () => {
+    clearTimeout(press.current?.timer);
+    press.current = null;
+  };
+  useEffect(() => cancelPress, []);
+  const startPress = (event, hash) => {
+    suppressClick.current = false;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    cancelPress();
+    press.current = {
+      x: event.clientX,
+      y: event.clientY,
+      timer: setTimeout(() => {
+        press.current = null;
+        // The finger lifts after this; that click must not toggle the row back off.
+        suppressClick.current = true;
+        setSelecting(true);
+        setSelected(current => (current.has(hash) ? current : new Set(current).add(hash)));
+        navigator.vibrate?.(10);
+      }, LONG_PRESS_MS),
+    };
+  };
+  const movePress = event => {
+    if (press.current && Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > LONG_PRESS_SLOP) cancelPress();
+  };
+  const now = Date.now();
   return (
     <section className={`mobile-transfers ${selectMode ? 'selecting' : ''}`} aria-label="Torrent list">
       <div className="mobile-list-toolbar">
@@ -1791,10 +1824,28 @@ function MobileTorrentList({ torrents, selected, setSelected, onOpen, onMenu, lo
           const progress = Math.max(0, Math.min(100, Number(t.progress) || 0));
           const key = stateKey(t.state);
           const down = Number(t.download_payload_rate) || 0, up = Number(t.upload_payload_rate) || 0;
+          const added = addedDate(t.time_added, now);
           return <li data-virtual-index={index} data-virtual-hash={t.hash} key={t.hash} onKeyDown={event => rows.tabAcrossBoundary(event, index, 'button.row-menu', selectMode ? 'input' : '.mobile-transfer-open')} className={`mobile-transfer ${selected.has(t.hash) ? 'selected' : ''}`}>
           {selectMode && <label className="mobile-row-select"><input type="checkbox" aria-label={`Select ${t.name}`} checked={selected.has(t.hash)} onChange={() => toggle(t.hash)} /></label>}
-          <button className="mobile-transfer-open" aria-label={selectMode ? `Select ${t.name}` : `Open details for ${t.name}`} onKeyDown={event => rows.navigate(event, index, '.mobile-transfer-open')} onClick={() => (selectMode ? toggle(t.hash) : onOpen(t))}>
-            <strong className="mobile-transfer-name">{t.tracker_host && <TrackerFavicon host={t.tracker_host} />}{t.name}</strong>
+          <button
+            className="mobile-transfer-open"
+            aria-label={selectMode ? `Select ${t.name}` : `Open details for ${t.name}`}
+            onKeyDown={event => rows.navigate(event, index, '.mobile-transfer-open')}
+            onPointerDown={event => startPress(event, t.hash)}
+            onPointerMove={movePress}
+            onPointerUp={cancelPress}
+            onPointerCancel={cancelPress}
+            onPointerLeave={cancelPress}
+            onContextMenu={event => event.preventDefault()}
+            onClick={() => {
+              if (suppressClick.current) { suppressClick.current = false; return; }
+              selectMode ? toggle(t.hash) : onOpen(t);
+            }}
+          >
+            <span className="mobile-transfer-title">
+              <strong className="mobile-transfer-name">{t.tracker_host && <TrackerFavicon host={t.tracker_host} />}{t.name}</strong>
+              {added && <time className="mobile-transfer-added" dateTime={added.iso} title={`Added ${added.full}`}>{added.label}</time>}
+            </span>
             <span className={`mobile-transfer-bar ${key}${progress >= 99.95 ? ' complete' : ''}`} role="progressbar" aria-label="Transfer progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}><i style={{ width: `${progress}%` }} /></span>
             <span className="mobile-transfer-meta">
               <span className="mobile-transfer-status"><span className={`state-badge ${key}`}><i />{t.state}</span>{progress < 99.95 && <span>{progress.toFixed(progress % 1 ? 1 : 0)}%</span>}{!down && !up && <span>{formatBytes(t.total_size)}</span>}</span>
