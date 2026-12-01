@@ -105,6 +105,8 @@ npm test           # server and UI contract tests
 npm run check      # production build and syntax checks
 ```
 
+To see where an open Deck page spends CPU, run `DELUGE_URL=http://your-deluge:8112 DELUGE_PASSWORD=… npm run profile`. It signs in with headless Google Chrome, then reports CPU per browser process, `/json` traffic by method, and JavaScript time by file and function.
+
 To refresh the README screenshots, build the app and start the demo server (`npm run build`, then `npm run demo`), then run `npm run screenshots` in another terminal. It uses your installed Google Chrome.
 
 The phone layout lives in `src/mobile-first.css`, which loads last. Plugin-mode page setup (viewport, home-screen meta tags, manifest) is in `plugin/deluge_deck/data/deluge-deck-plugin.js`. The manifest and icons are in `public/pwa/`.

@@ -17,7 +17,8 @@
     "verify:performance": "node scripts/verify-performance.mjs",
     "docker:install": "npm run build:plugin && bash docker/install-egg.sh",
     "dev:demo": "concurrently -k \"vite --host 127.0.0.1\" \"DELUGE_DEMO=1 node server/index.mjs\"",
-    "screenshots": "node scripts/capture-screenshots.mjs"
+    "screenshots": "node scripts/capture-screenshots.mjs",
+    "profile": "node scripts/profile-hosted.mjs"
   },
   "dependencies": {
     "lucide-react": "1.38.0",
