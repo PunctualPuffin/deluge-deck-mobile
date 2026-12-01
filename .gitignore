@@ -36,3 +36,6 @@ plugin/deluge_deck/data/*
 
 # Local Docker test environment state.
 docker/state/
+
+# Local editor/agent settings.
+.claude/

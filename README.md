@@ -1,25 +1,34 @@
-# Deluge Deck (Darkhand fork)
+# Deluge Deck Mobile
 
-A phone-first WebUI for Deluge 2.1 and 2.2, installed as a Deluge plugin egg. This fork of [micro23/deluge-deck](https://github.com/micro23/deluge-deck) (imported at 1.0.105) keeps only the Darkhand theme and reworks it for phones:
+A phone-first web UI for Deluge 2.1 and 2.2, installed as a Deluge plugin. Add it to your home screen on iPhone or Android and it opens like an app.
 
-- **Installable web app:** add Deluge Web to the home screen on iPhone or Android and it opens full screen, with a dark status bar, its own icon, and no light page showing when you scroll past the ends.
+This is an unofficial fork of [micro23/deluge-deck](https://github.com/micro23/deluge-deck), imported at 1.0.105. It is not affiliated with the Deluge project or with upstream Deluge Deck.
+
+## What's different from upstream
+
+- **Home-screen app:** opens full screen with a dark status bar and its own icon, and no light page shows when you scroll past the ends.
 - **Compact list:** each torrent is one line for the name, a thin progress bar, and one line for state, rates and ETA.
 - **Filter by tracker:** chips on phones and a Trackers section in the desktop sidebar, with counts.
+- **Tracker icons:** looked up automatically, or set your own in Preferences → Tracker icons. Your icons are stored in Deluge, so every device shows them.
 - **Newest first:** the library always opens sorted by date added, newest first. "Date added" is also a sort option.
-- **Explicit download folder:** the add-torrent dialog starts with Deluge's default download location filled in.
+- **Download folder filled in:** the add-torrent dialog starts with Deluge's default download location, and adding by URL comes first.
+- **Stay signed in:** "Keep me signed in on this device" remembers the Web password in that browser and signs back in when Deluge's session expires. The password is stored in plain text in the browser's storage, so turn it off on shared devices.
+- **One theme:** only Darkhand is kept.
 
-Everything else from upstream is kept: live transfer status, safe add and remove flows, file priorities, peers, trackers, queue controls, multiple hosts, and in-app Deluge preferences.
+Everything else from upstream stays: live transfer status, safe add and remove flows, file priorities, peers, trackers, queue controls, multiple hosts, and in-app Deluge preferences.
 
-## Install the plugin
+## Install
 
-1. Build the egg (see below), or take `plugin/dist/DelugeDeck-<version>-py3.X.egg`.
-2. **Match the Python tag to your Deluge.** Deluge only loads eggs whose `pyX.Y` tag matches the Python it runs on. The egg is pure Python, so renaming it is safe. For example, Deluge on Python 3.12 needs `DelugeDeck-1.1.0-py3.12.egg`.
-3. In Deluge, open **Preferences → Plugins → Install Plugin**, pick the egg, and enable **DelugeDeck**. Restart Deluge if you are replacing an older version, because Deluge caches plugin code.
+1. Download the `.egg` from the [latest release](https://github.com/PunctualPuffin/deluge-deck-mobile/releases/latest).
+2. **Match the Python tag to your Deluge.** Release eggs are built as `py3.14`, but Deluge only loads eggs whose `pyX.Y` tag matches the Python it runs on. The egg is pure Python, so renaming it is safe. For example, Deluge on Python 3.12 needs `DelugeDeck-1.1.10-py3.12.egg`. `deluged --version` shows which Python your Deluge uses.
+3. In Deluge, open **Preferences → Plugins → Install Plugin**, pick the egg, and enable **DelugeDeck**. Restart Deluge when replacing an older version, because Deluge caches plugin code.
 4. Open your usual Deluge Web address. Deck uses Deluge Web's existing host, port, password and TLS settings.
+
+The plugin keeps upstream's name, `DelugeDeck`, so it replaces upstream Deluge Deck if you have that installed. Install one or the other.
 
 ### Add to your home screen
 
-- **iPhone/iPad:** open Deluge Web in Safari, then choose Share → Add to Home Screen.
+- **iPhone/iPad:** open Deluge Web in Safari, then choose Share → Add to Home Screen. If you added it before version 1.1.2, remove the icon and add it again.
 - **Android:** in Chrome, open the ⋮ menu → Install app / Add to Home screen. Chrome only installs web apps served over **HTTPS**. Over plain HTTP you get a shortcut that opens in a browser tab.
 
 ## Build from source
@@ -37,7 +46,7 @@ The egg and its SHA-256 file are written to `plugin/dist/`. Build outputs are no
 
 ## Local test Deluge (Docker)
 
-`docker/` runs Deluge 2.2 with a few small, legal torrents on different trackers. See [docker/README.md](docker/README.md).
+`docker/` runs Deluge 2.2 with a few small, legal torrents (Linux installers and open films) on different trackers. See [docker/README.md](docker/README.md).
 
 ```sh
 docker compose -f docker/compose.yml up -d
@@ -58,6 +67,10 @@ npm run check      # production build and syntax checks
 The phone layout lives in `src/mobile-first.css`, which loads last. Plugin-mode page setup (viewport, home-screen meta tags, manifest) is in `plugin/deluge_deck/data/deluge-deck-plugin.js`. The manifest and icons are in `public/pwa/`.
 
 The standalone companion server (`npm start`) from upstream still works. It binds to `127.0.0.1` by default; do not expose it without an authenticated TLS reverse proxy.
+
+## Releases
+
+Publishing a GitHub release for a tag `vX.Y.Z` that matches the version in `package.json` makes CI run the tests, build the egg, check that it loads on Python 3.11–3.14, and attach the egg and its checksum to the release. Release notes come from [CHANGELOG.md](CHANGELOG.md). See [docs/RELEASE.md](docs/RELEASE.md).
 
 ## License
 

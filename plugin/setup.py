@@ -12,9 +12,9 @@ setup(
     # component namespace shared by the core, GTK, and WebUI managers.
     name='DelugeDeck',
     version=VERSION,
-    description='Modern Deluge WebUI with drag-and-drop torrent intake',
+    description='Phone-first Deluge WebUI that installs as a home-screen app',
     author='Deluge Deck contributors',
-    url='https://github.com/deluge-torrent/deluge',
+    url='https://github.com/PunctualPuffin/deluge-deck-mobile',
     license='GPL-3.0-or-later',
     packages=find_packages(),
     package_data={'deluge_deck': ['data/*.js', 'data/*.css', 'data/*.txt', 'data/resources/pwa/*', 'data/resources/assets/*']},
