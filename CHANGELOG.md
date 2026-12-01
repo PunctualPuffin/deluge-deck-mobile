@@ -1,4 +1,4 @@
-## Unreleased
+## 1.1.12 — long-press to select, date added on phone rows
 
 - Phones: long-press a torrent to start selecting with it ticked (Select still works too). Tapping rows then ticks more; Done clears. Scrolling cancels a long-press, and iOS no longer starts a text selection or callout on a held row.
 - Phones: the selection bar labels its actions (Resume, Pause, Recheck, Remove) instead of showing bare icons.
