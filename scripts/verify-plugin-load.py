@@ -97,11 +97,20 @@ def main():
                 assert history['samples'][-1][1:] == [12345, 6789]
                 assert Path(instance.plugin.history_path).parent == Path(cache)
                 assert getattr(instance.plugin.get_speed_history, '_rpcserver_export', False)
+                icon = 'data:image/png;base64,iVBORw0KGgo='
+                assert instance.plugin.set_tracker_icon(' Tracker.Example ', icon) is True
+                assert instance.plugin.get_tracker_icons() == {'tracker.example': icon}
+                assert instance.plugin.remove_tracker_icon('tracker.example') is True
+                assert instance.plugin.get_tracker_icons() == {}
+                assert getattr(instance.plugin.set_tracker_icon, '_rpcserver_export', False)
             if group in ('webui', 'web'):
                 static_root = web_server.top_level.children[b'deluge-deck-resources']
-                manifest = json.loads((Path(os.fsdecode(static_root.path)) / 'manifest.json').read_text())
-                assert len(manifest['themes']) == 38
-                assert all((Path(os.fsdecode(static_root.path)) / name).is_file() for name in manifest['themes'].values())
+                static_path = Path(os.fsdecode(static_root.path))
+                # Home-screen manifest and its icons, plus the bundled fonts.
+                manifest = json.loads((static_path / 'pwa' / 'manifest.json').read_text())
+                assert manifest['display'] == 'standalone' and manifest['icons']
+                assert all((static_path / 'pwa' / Path(icon['src']).name).is_file() for icon in manifest['icons'])
+                assert any(path.suffix == '.woff2' for path in (static_path / 'assets').iterdir())
                 resources = instance.plugin.scripts + instance.plugin.stylesheets
                 assert len(resources) == 4
                 for resource in resources:
