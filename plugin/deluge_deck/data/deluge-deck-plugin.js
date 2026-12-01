@@ -190,6 +190,31 @@ const suppressStockConnectionWindow = (node) => {
   });
   disableStockConnectionManager();
 };
+// Deluge's own (hidden) interface keeps refreshing once it sees a connected
+// session: every 2 seconds deluge.ui.update() asks for web.update_ui with every
+// torrent's grid columns plus the sidebar filter tree, re-renders the hidden
+// ExtJS grid, and refreshes the details panel. Under Deck that is a second full
+// torrent list per cycle that nobody sees. While Deck is on screen, keep the
+// stock timer ticking without calling the server, so Deluge's UI resumes by
+// itself if Deck is not running.
+const deckActive = () => document.documentElement.classList.contains('deluge-deck-ready');
+const idleStockRefresh = () => {
+  const ui = window.deluge?.ui;
+  if (!ui || ui.__delugeDeckIdleRefresh) return Boolean(ui);
+  if (typeof ui.update !== 'function') return false;
+  const stockUpdate = ui.update;
+  // deluge.ui.initialize() may wrap this with createDelegate(); it is called
+  // with or without `this`, so always use the ui object captured here.
+  ui.update = function delugeDeckIdleStockRefresh(...args) {
+    if (!deckActive()) return stockUpdate.apply(ui, args);
+    if (ui.running) clearTimeout(ui.running);
+    ui.running = setTimeout(ui.update, 2000);
+    return undefined;
+  };
+  ui.__delugeDeckIdleRefresh = true;
+  return true;
+};
+idleStockRefresh();
 let hostedAutoConnect = null;
 const hostedRpc = (method, params = []) => fetch('json', {
   method: 'POST',
@@ -223,6 +248,7 @@ const autoConnectHostedDaemon = () => {
   return hostedAutoConnect;
 };
 const scanStockConnectionWindows = () => {
+  idleStockRefresh();
   hideAssociatedLoginMasks();
   document.querySelectorAll(windowSelector).forEach((node) => {
     if (!isDeckOverlayNode(node)
