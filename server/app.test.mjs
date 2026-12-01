@@ -118,6 +118,16 @@ test('global limits, connection health, hosts, and plugins are live in demo mode
   assert.equal(await call('core.resume_session'), true);
 });
 
+test('demo tracker icons can be set, listed and reset', async () => {
+  const call = (method, params = []) => fetch(`${base}/api/rpc`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method, params }) }).then((response) => response.json());
+  const icon = 'data:image/png;base64,iVBORw0KGgo=';
+  assert.equal((await call('delugedeck.set_tracker_icon', ['Tracker.Example', icon])).result, true);
+  assert.deepEqual((await call('delugedeck.get_tracker_icons')).result, { 'tracker.example': icon });
+  assert.ok((await call('delugedeck.set_tracker_icon', ['tracker.example', 'data:text/html;base64,AA=='])).error, 'only images are stored');
+  assert.equal((await call('delugedeck.remove_tracker_icon', ['tracker.example'])).result, true);
+  assert.deepEqual((await call('delugedeck.get_tracker_icons')).result, {});
+});
+
 test('demo multi-file uploads and adds follow real Deluge result contracts', async () => {
   const form = new FormData();
   for (const name of ['first.torrent', 'second.torrent']) form.append('file', new Blob(['fixture']), name);

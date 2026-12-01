@@ -1,4 +1,4 @@
-"""Record aggregate speed history as the existing Deluge service user."""
+"""Speed history and manual tracker icons, kept by the Deluge daemon for Deck."""
 import logging
 import time
 from twisted.internet.task import LoopingCall
@@ -6,6 +6,7 @@ from deluge import component, configmanager
 from deluge.core.rpcserver import export
 from deluge.plugins.pluginbase import CorePluginBase
 from .speed_history import SpeedHistory
+from .tracker_icons import TrackerIcons
 
 log = logging.getLogger(__name__)
 
@@ -20,6 +21,13 @@ class Core(CorePluginBase):
             pass
         except (OSError, ValueError, TypeError, AttributeError):
             log.warning('Deluge Deck: ignoring invalid speed history')
+        self.tracker_icons = TrackerIcons(configmanager.get_config_dir('deluge_deck_tracker_icons.json'))
+        try:
+            self.tracker_icons.load()
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError, TypeError):
+            log.warning('Deluge Deck: ignoring invalid tracker icons file')
         self.sampler = LoopingCall(self._sample)
         self.sampler.start(2, now=False)
         self.saver = LoopingCall(self._save)
@@ -50,3 +58,15 @@ class Core(CorePluginBase):
     @export
     def get_speed_history(self, span=300000, points=600):
         return self.history.query(int(time.time() * 1000), span, points)
+
+    @export
+    def get_tracker_icons(self):
+        return self.tracker_icons.all()
+
+    @export
+    def set_tracker_icon(self, host, data_url):
+        return self.tracker_icons.set(host, data_url)
+
+    @export
+    def remove_tracker_icon(self, host):
+        return self.tracker_icons.remove(host)

@@ -244,3 +244,47 @@ html.deluge-deck-hosted #deluge-deck-root { background:#0d1014; overscroll-behav
   :root[data-theme="darkhand"][data-theme] body .library-mobile-controls .search-wrap { height:34px!important; }
 }
 
+
+/* Preferences → Tracker icons: one row per tracker, actions on the right,
+   the URL field opening underneath its row. */
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-preference .tracker-icons-message { color:var(--text); }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list { display:grid; margin:0; padding:0; list-style:none; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list > li {
+  display:grid;
+  grid-template-columns:18px minmax(0,1fr) auto;
+  grid-template-areas:"icon host actions" "icon kind actions";
+  align-items:center;
+  column-gap:10px;
+  row-gap:1px;
+  padding:8px 0;
+  border-top:1px solid var(--line);
+}
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list > li:first-child { border-top:0; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-favicon-small { grid-area:icon; width:18px; height:18px; margin:0; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list span.tracker-favicon-fallback { display:grid; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-host {
+  grid-area:host; display:block; margin:0; min-width:0;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  color:var(--text); font-size:13px; line-height:1.3;
+}
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-kind { grid-area:kind; display:block; margin:0; color:var(--muted); font-size:11px; line-height:1.3; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-actions { grid-area:actions; display:flex; gap:6px; margin:0; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-actions .secondary-button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  height:32px; min-height:32px; padding:0 10px; font-size:12px; white-space:nowrap;
+}
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-actions .secondary-button > span { display:inline; margin:0; color:inherit; font-size:inherit; line-height:1; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-actions .secondary-button > svg { flex:none; color:var(--muted); }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-url { grid-column:1/-1; display:flex; gap:8px; margin-top:8px; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-url input {
+  flex:1; min-width:0; min-height:36px; box-sizing:border-box; padding:0 10px;
+  border:1px solid var(--line-strong); border-radius:7px; color:var(--text); background:var(--surface-3); font-size:13px;
+}
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-url .primary-button { height:36px; padding:0 14px; font-size:12px; }
+:root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-empty { display:block; color:var(--muted); font-size:12px; }
+@media (max-width:760px) {
+  /* Icon-only buttons on phones so the tracker name keeps its room. */
+  :root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-actions .secondary-button { width:38px; height:38px; min-height:38px; padding:0; }
+  :root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-actions .secondary-button > span { display:none; }
+  :root[data-theme="darkhand"][data-theme] body .tracker-icons-list .tracker-icons-url :is(input,.primary-button) { min-height:40px; height:40px; }
+}

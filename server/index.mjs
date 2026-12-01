@@ -12,7 +12,7 @@ const HOST = process.env.HOST || '127.0.0.1';
 const DEMO = process.env.DELUGE_DEMO === '1';
 const MAX_BODY = 64 * 1024 * 1024;
 const ALLOWED_METHODS = new Set([
-  'delugedeck.get_speed_history',
+  'delugedeck.get_speed_history', 'delugedeck.get_tracker_icons', 'delugedeck.set_tracker_icon', 'delugedeck.remove_tracker_icon',
   'auth.login', 'auth.check_session', 'auth.delete_session', 'web.connected', 'web.connect', 'web.disconnect',
   'web.update_ui', 'web.get_torrent_status', 'web.get_torrent_files', 'web.get_torrent_info',
   'web.add_torrents', 'web.download_torrent_from_url', 'core.add_torrent_magnet', 'core.add_torrent_url',
@@ -134,6 +134,7 @@ const demoConfig = { max_download_speed: 25000, max_upload_speed: 5000, max_conn
 let demoDaemonConnected = true;
 let demoSessionPaused = false;
 const demoFilePriorities = new Map();
+const demoTrackerIcons = new Map();
 function demoUpdate() { return { connected: demoDaemonConnected, torrents: Object.fromEntries(demoTorrents), stats: { download_rate: demoSessionPaused ? 0 : 18400000, upload_rate: demoSessionPaused ? 0 : 2520000, max_download: demoConfig.max_download_speed, max_upload: demoConfig.max_upload_speed, num_connections: demoDaemonConnected ? 17 : 0, max_num_connections: demoConfig.max_connections_global, dht_nodes: demoDaemonConnected ? 684 : 0, free_space: 428_600_000_000, has_incoming_connections: demoDaemonConnected, external_ip: '203.0.113.42' }, filters: { state: ['Downloading', 'Seeding', 'Paused', 'Queued'] }, fetchedAt: Date.now() }; }
 function moveDemoQueue(ids, direction) {
   const selected = new Set(ids);
@@ -149,6 +150,14 @@ function moveDemoQueue(ids, direction) {
 function demoRpc(method, params) {
   const ids = params?.[0] || [];
   if (method === 'web.update_ui') return demoUpdate();
+  if (method === 'delugedeck.get_tracker_icons') return Object.fromEntries(demoTrackerIcons);
+  if (method === 'delugedeck.set_tracker_icon') {
+    const [host, dataUrl] = params;
+    if (!/^data:image\/(?:png|jpeg|webp|gif);base64,/.test(String(dataUrl)) || String(dataUrl).length > 65536) throw new Error('A tracker icon must be a PNG, JPEG, WebP or GIF image under 64 KB');
+    demoTrackerIcons.set(String(host).trim().toLowerCase(), dataUrl);
+    return true;
+  }
+  if (method === 'delugedeck.remove_tracker_icon') return demoTrackerIcons.delete(String(params[0]).trim().toLowerCase());
   if (method === 'web.connected') return demoDaemonConnected;
   if (method === 'web.disconnect') { demoDaemonConnected = false; return true; }
   if (method === 'web.connect') { demoDaemonConnected = true; return true; }

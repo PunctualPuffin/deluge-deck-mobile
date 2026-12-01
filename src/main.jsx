@@ -1,5 +1,5 @@
 import { columnWidthFloors, fitColumnWidths, resizeColumnWidths } from './app/fit-column-widths.js';
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import {
@@ -20,9 +20,11 @@ import {
   Gauge,
   HardDrive,
   HardDriveDownload,
+  ImagePlus,
   Info,
   Keyboard,
   LayoutDashboard,
+  Link2,
   ListFilter,
   LogOut,
   Magnet,
@@ -67,6 +69,7 @@ import { APP_VERSION } from './app/version.js';
 import { REFRESH_OPTIONS } from './app/refresh-options.js';
 import { installStandaloneClass, preventIOSFocusZoom } from './app/ios-viewport.js';
 import { rememberedLogin, signInWithRememberedLogin } from './app/remembered-login.js';
+import { trackerIconKey, trackerIconsApi, iconFromFile, iconFromUrl } from './app/tracker-icons.js';
 import { TorrentNetworkDetails } from './app/TorrentNetworkDetails.jsx';
 import { DarkhandOverview, DarkhandSwitches, DarkhandDetails } from './app/Darkhand.jsx';
 import './styles.css';
@@ -218,10 +221,16 @@ const trackerFaviconCandidates = (host = '') => {
     ),
   ];
 };
+// Manual icons stored on the Deluge server by the Deck core plugin. A tracker
+// with a manual icon is never looked up on the internet.
+const TrackerIconsContext = createContext({ icons: {}, available: false, trackers: [], setIcon: async () => {}, removeIcon: async () => {} });
 function TrackerFavicon({ host }) {
-  const candidates = useMemo(() => trackerFaviconCandidates(host), [host]);
+  const { icons } = useContext(TrackerIconsContext);
+  const manual = icons[trackerIconKey(host)];
+  const candidates = useMemo(() => (manual ? [] : trackerFaviconCandidates(host)), [host, manual]);
   const [candidateIndex, setCandidateIndex] = useState(0);
   useEffect(() => setCandidateIndex(0), [host]);
+  if (manual) return <img className="tracker-favicon-small tracker-favicon-manual" src={manual} alt={`${host} icon`} />;
   const src = candidates[candidateIndex];
   if (!src) return <span className="tracker-favicon-small tracker-favicon-fallback" aria-label={`${host} tracker icon`}><Network size={12} /></span>;
   return (
@@ -307,6 +316,97 @@ function TrackerChips({ trackers, value, onChange }) {
         </button>
       ))}
     </nav>
+  );
+}
+function TrackerIconsCard() {
+  const { icons, available, trackers, setIcon, removeIcon } = useContext(TrackerIconsContext);
+  const hosts = useMemo(
+    () => [...new Set([...trackers, ...Object.keys(icons)])].sort((left, right) => left.localeCompare(right)),
+    [trackers, icons],
+  );
+  const [busyHost, setBusyHost] = useState('');
+  const [urlHost, setUrlHost] = useState('');
+  const [urlValue, setUrlValue] = useState('');
+  const [message, setMessage] = useState('');
+  const fileInput = useRef(null);
+  const fileHost = useRef('');
+  const run = async (host, action, done) => {
+    setBusyHost(host);
+    setMessage('');
+    try {
+      await action();
+      setMessage(done);
+    } catch (error) {
+      setMessage(error?.message || 'Deluge could not save that icon.');
+    } finally {
+      setBusyHost('');
+    }
+  };
+  const save = (host, produce) => run(host, async () => {
+    await setIcon(host, await produce());
+    setUrlHost('');
+    setUrlValue('');
+  }, `Saved the icon for ${host}.`);
+  return (
+    <section className="preferences-card tracker-icons-preference">
+      <div className="preferences-card-icon">
+        <Network size={22} />
+      </div>
+      <div className="preferences-card-copy">
+        <strong>Tracker icons</strong>
+        <span>
+          {available
+            ? 'Set an icon for trackers whose own icon is missing. It is saved in Deluge, so every device shows it.'
+            : 'Enable the Deluge Deck core plugin in Deluge to set tracker icons.'}
+        </span>
+        {message && <span className="tracker-icons-message" role="status">{message}</span>}
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file) save(fileHost.current, () => iconFromFile(file));
+          }}
+        />
+        <ul className="tracker-icons-list">
+          {hosts.map((host) => {
+            const manual = Boolean(icons[trackerIconKey(host)]);
+            const busy = busyHost === host;
+            return (
+              <li key={host}>
+                <TrackerFavicon host={host} />
+                <span className="tracker-icons-host" title={host}>{host}</span>
+                <span className="tracker-icons-kind">{manual ? 'Manual' : 'Automatic'}</span>
+                <span className="tracker-icons-actions">
+                  <button type="button" className="secondary-button" disabled={!available || busy}
+                    aria-label={`Choose an image file for ${host}`} title="Choose an image file"
+                    onClick={() => { fileHost.current = host; fileInput.current?.click(); }}><ImagePlus size={15} /><span>Image…</span></button>
+                  <button type="button" className="secondary-button" disabled={!available || busy} aria-expanded={urlHost === host}
+                    aria-label={`Use an image address for ${host}`} title="Use an image address"
+                    onClick={() => { setUrlHost(urlHost === host ? '' : host); setUrlValue(''); }}><Link2 size={15} /><span>URL…</span></button>
+                  {manual && (
+                    <button type="button" className="secondary-button" disabled={busy}
+                      aria-label={`Reset ${host} to its automatic icon`} title="Reset to the automatic icon"
+                      onClick={() => run(host, () => removeIcon(host), `${host} uses its automatic icon again.`)}><RotateCcw size={15} /><span>Reset</span></button>
+                  )}
+                </span>
+                {urlHost === host && (
+                  <form className="tracker-icons-url" onSubmit={(event) => { event.preventDefault(); save(host, () => iconFromUrl(urlValue)); }}>
+                    <input type="url" inputMode="url" placeholder="https://…/icon.png" value={urlValue} autoFocus
+                      aria-label={`Image address for ${host}`} onChange={(event) => setUrlValue(event.target.value)} />
+                    <button className="primary-button" disabled={busy || !urlValue.trim()}>Save</button>
+                  </form>
+                )}
+              </li>
+            );
+          })}
+          {!hosts.length && <li className="tracker-icons-empty">No trackers yet.</li>}
+        </ul>
+      </div>
+    </section>
   );
 }
 function Brand() {
@@ -3885,6 +3985,7 @@ function PreferencesModal({
               </div>
             </div>
           </section>
+          <TrackerIconsCard />
           <section className="preferences-card celebration-preference">
             <div className="preferences-card-icon">
               <Sparkles size={22} />
@@ -5166,6 +5267,33 @@ function App() {
     [torrents, filter, trackerFilter, search],
   );
   const trackers = useMemo(() => countTrackers(torrents), [torrents]);
+  const [trackerIcons, setTrackerIcons] = useState({});
+  const [trackerIconsAvailable, setTrackerIconsAvailable] = useState(false);
+  useEffect(() => {
+    if (!connected) return undefined;
+    let active = true;
+    trackerIconsApi.all()
+      .then((icons) => { if (active) { setTrackerIcons(icons); setTrackerIconsAvailable(true); } })
+      .catch(() => { if (active) setTrackerIconsAvailable(false); });
+    return () => { active = false; };
+  }, [connected]);
+  const trackerIconsContext = useMemo(() => ({
+    icons: trackerIcons,
+    available: trackerIconsAvailable,
+    trackers: trackers.map(([host]) => host).filter((host) => host !== NO_TRACKER),
+    setIcon: async (host, dataUrl) => {
+      await trackerIconsApi.set(host, dataUrl);
+      setTrackerIcons((current) => ({ ...current, [trackerIconKey(host)]: dataUrl }));
+    },
+    removeIcon: async (host) => {
+      await trackerIconsApi.remove(host);
+      setTrackerIcons((current) => {
+        const next = { ...current };
+        delete next[trackerIconKey(host)];
+        return next;
+      });
+    },
+  }), [trackerIcons, trackerIconsAvailable, trackers]);
   const stateChipsRef = useRef(null);
   useRevealPressedChip(stateChipsRef, `${filter}:${mobileLayout}:${connected}`);
   useLayoutEffect(() => {
@@ -5323,6 +5451,7 @@ function App() {
     active: 'Active now', downloading: 'Downloading', seeding: 'Seeding', paused: 'Paused',
   }[filter] || 'Torrents';
   return (
+    <TrackerIconsContext.Provider value={trackerIconsContext}>
     <div
       className={`app-shell dh-dashboard dh-stats-${darkhandLayout.stats} dh-details-${darkhandLayout.details} ${darkhandLayout.collapsed ? 'dh-details-collapsed' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}
       style={{ '--dh-details-width': `${darkhandLayout.width || 400}px`, '--dh-details-height': darkhandLayout.height ? `${darkhandLayout.height}px` : '30vh' }}
@@ -5654,6 +5783,7 @@ function App() {
         />
       )}
     </div>
+    </TrackerIconsContext.Provider>
   );
 }
 let mounted = false;

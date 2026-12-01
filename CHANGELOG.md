@@ -1,3 +1,9 @@
+## 1.1.10 — your own tracker icons
+
+- Preferences → Tracker icons lists every tracker with its current icon. For a tracker whose icon is missing or wrong, choose an image file or paste an image address; Reset goes back to the automatic icon. Images are shrunk to a 64×64 PNG in the browser.
+- Manual icons are stored by the Deluge Deck core plugin in Deluge's config folder (`deluge_deck_tracker_icons.json`), so every device shows them. A tracker with a manual icon is never looked up online.
+- Pasting an address only works when that site allows its image to be copied; otherwise save the image and choose it as a file.
+
 ## 1.1.9 — single load, tracker icons on phones
 
 - Fix the app loading twice: Deluge Web re-downloads and re-runs the scripts of any enabled web plugin not registered with its UI on every daemon connection, which mounted a second copy of Deck right after load. Deck now registers itself with Deluge Web, and never mounts twice into the same root.
