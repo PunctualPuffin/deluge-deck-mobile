@@ -109,7 +109,7 @@ class DelugeClient {
 }
 
 const demoTorrents = new Map([
-  ['a7f1c22d8e4b6a1098aa11f232d9e04d5801b8a1', { name: 'The Last Signal (2024) · 1080p WEB-DL', state: 'Downloading', progress: 68.4, total_size: 4850000000, total_done: 3317400000, total_uploaded: 1680000000, download_payload_rate: 18400000, upload_payload_rate: 2100000, eta: 824, ratio: 0.51, num_seeds: 42, total_seeds: 86, num_peers: 12, total_peers: 38, num_pieces: 1157, piece_length: 4194304, active_time: 6824, seeding_time: 0, queue: 1, tracker_host: 'tracker.cinemaclub.org', tracker_status: 'Announcing', save_path: 'D:\\Media\\Movies', time_added: 1718112000, label: 'Movies', message: '' }],
+  ['a7f1c22d8e4b6a1098aa11f232d9e04d5801b8a1', { name: 'Sintel (2010) · Blender open movie · 4K', state: 'Downloading', progress: 68.4, total_size: 4850000000, total_done: 3317400000, total_uploaded: 1680000000, download_payload_rate: 18400000, upload_payload_rate: 2100000, eta: 824, ratio: 0.51, num_seeds: 42, total_seeds: 86, num_peers: 12, total_peers: 38, num_pieces: 1157, piece_length: 4194304, active_time: 6824, seeding_time: 0, queue: 1, tracker_host: 'tracker.webtorrent.dev', tracker_status: 'Announcing', save_path: 'D:\\Media\\Movies', time_added: 1718112000, label: 'Movies', message: '' }],
   ['b3e1f2c9a0d441e2bd8c32a1234567890abcde12', { name: 'Ambient Worlds — Focus Vol. 03', state: 'Seeding', progress: 100, total_size: 2180000000, total_done: 2180000000, total_uploaded: 8440000000, download_payload_rate: 0, upload_payload_rate: 420000, eta: 0, ratio: 3.87, num_seeds: 0, total_seeds: 24, num_peers: 3, total_peers: 18, num_pieces: 1040, piece_length: 2097152, active_time: 186420, seeding_time: 142800, queue: 2, tracker_host: 'tracker.opentrackr.org', tracker_status: 'OK', save_path: 'D:\\Media\\Audio', time_added: 1717940200, completed_time: 1718093200, label: 'Audio', message: '' }],
   ['d1c4a2f7e8894b70a6f4a8e2cf1200aa99887766', { name: 'Open Source Design Systems 2025', state: 'Paused', progress: 24.1, total_size: 952000000, total_done: 229000000, total_uploaded: 0, download_payload_rate: 0, upload_payload_rate: 0, eta: 0, ratio: 0, num_seeds: 15, total_seeds: 31, num_peers: 0, total_peers: 14, num_pieces: 908, piece_length: 1048576, active_time: 2380, seeding_time: 0, queue: 3, tracker_host: 'academictorrents.com', tracker_status: 'Error', save_path: 'D:\\Media\\Reference', time_added: 1717700400, label: 'Learning', message: '' }],
   ['e8c2a33d91b84714ac2a99e7f5b05c0a11aa8822', { name: 'Sundown Circuit — Live at Primavera', state: 'Queued', progress: 0, total_size: 7360000000, total_done: 0, total_uploaded: 0, download_payload_rate: 0, upload_payload_rate: 0, eta: 0, ratio: 0, num_seeds: 4, total_seeds: 12, num_peers: 0, total_peers: 8, num_pieces: 1755, piece_length: 4194304, active_time: 0, seeding_time: 0, queue: 4, tracker_host: 'tracker.example.net', tracker_status: 'Queued', save_path: 'D:\\Media\\Music', time_added: 1718129000, label: 'Music', message: '' }],
@@ -147,9 +147,26 @@ function moveDemoQueue(ids, direction) {
   if (direction === 'down') for (let index = ordered.length - 2; index >= 0; index -= 1) { if (selected.has(ordered[index][0]) && !selected.has(ordered[index + 1][0])) [ordered[index], ordered[index + 1]] = [ordered[index + 1], ordered[index]]; }
   ordered.forEach(([, torrent], index) => { torrent.queue = index; });
 }
+// Same shape as the core plugin's speed history, made up from smooth waves so
+// the demo chart has something to show from the first load.
+function demoSpeedHistory([span = 300000, points = 600] = []) {
+  const now = Date.now();
+  const range = Math.min(Math.max(Number(span) || 300000, 60000), 90 * 86400000);
+  const count = Math.min(Math.max(Number(points) || 600, 2), 1200);
+  const interval = Math.max(2000, Math.ceil(range / (count - 1)));
+  const samples = [];
+  for (let t = Math.ceil((now - range) / interval) * interval; t <= now; t += interval) {
+    const down = 15.5e6 + 3.5e6 * Math.sin(t / 47000) + 1.6e6 * Math.sin(t / 9000);
+    const up = 2.3e6 + 0.7e6 * Math.sin(t / 61000 + 1) + 0.3e6 * Math.sin(t / 7000);
+    samples.push(demoSessionPaused ? [t, 0, 0] : [t, Math.round(down), Math.round(up)]);
+  }
+  return { now, interval, samples };
+}
+
 function demoRpc(method, params) {
   const ids = params?.[0] || [];
   if (method === 'web.update_ui') return demoUpdate();
+  if (method === 'delugedeck.get_speed_history') return demoSpeedHistory(params);
   if (method === 'delugedeck.get_tracker_icons') return Object.fromEntries(demoTrackerIcons);
   if (method === 'delugedeck.set_tracker_icon') {
     const [host, dataUrl] = params;

@@ -4,6 +4,40 @@ A phone-first web UI for Deluge 2.1 and 2.2, installed as a Deluge plugin. Add i
 
 This is an unofficial fork of [micro23/deluge-deck](https://github.com/micro23/deluge-deck), imported at 1.0.105. It is not affiliated with the Deluge project or with upstream Deluge Deck.
 
+## Screenshots
+
+Taken from the built-in demo, which uses made-up and openly licensed torrents.
+
+### Phone
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/phone-library.png" alt="Torrent list on a phone: filter chips for state and tracker, compact rows with progress, live stats and a speed chart" width="250"></td>
+    <td align="center"><img src="docs/screenshots/phone-add.png" alt="Adding a torrent by URL on a phone, with the download folder filled in" width="250"></td>
+    <td align="center"><img src="docs/screenshots/phone-details.png" alt="Torrent details on a phone: status, peers, tracker, download path and options" width="250"></td>
+  </tr>
+  <tr>
+    <td align="center">Library</td>
+    <td align="center">Add a torrent</td>
+    <td align="center">Details</td>
+  </tr>
+</table>
+
+### Desktop
+
+![Desktop library: sidebar with states and trackers, torrent table, live stats and a speed chart](docs/screenshots/desktop-library.png)
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/desktop-add.png" alt="Adding a torrent by URL on desktop" width="420"></td>
+    <td align="center"><img src="docs/screenshots/desktop-details.png" alt="Torrent details open below the table on desktop" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center">Add a torrent</td>
+    <td align="center">Details</td>
+  </tr>
+</table>
+
 ## What's different from upstream
 
 - **Home-screen app:** opens full screen with a dark status bar and its own icon, and no light page shows when you scroll past the ends.
@@ -63,6 +97,8 @@ npm run dev:demo   # Vite UI + in-memory demo Deluge (fictional torrents), http:
 npm test           # server and UI contract tests
 npm run check      # production build and syntax checks
 ```
+
+To refresh the README screenshots, build the app and start the demo server (`npm run build`, then `npm run demo`), then run `npm run screenshots` in another terminal. It uses your installed Google Chrome.
 
 The phone layout lives in `src/mobile-first.css`, which loads last. Plugin-mode page setup (viewport, home-screen meta tags, manifest) is in `plugin/deluge_deck/data/deluge-deck-plugin.js`. The manifest and icons are in `public/pwa/`.
 

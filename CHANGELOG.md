@@ -1,3 +1,9 @@
+## Unreleased
+
+- Fix monospace text (details values, section labels, the desktop status bar) falling back to the system's Courier: it asked for DM Mono, which left with the removed themes. It now uses the bundled JetBrains Mono.
+- The demo server has a speed history, and its release-style demo torrent is now Sintel, the Blender Foundation's open movie.
+- README screenshots of the phone and desktop layouts, with `npm run screenshots` to refresh them from the demo.
+
 ## 1.1.10 — your own tracker icons
 
 - Preferences → Tracker icons lists every tracker with its current icon. For a tracker whose icon is missing or wrong, choose an image file or paste an image address; Reset goes back to the automatic icon. Images are shrunk to a 64×64 PNG in the browser.
