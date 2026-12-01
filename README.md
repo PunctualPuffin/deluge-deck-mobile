@@ -12,12 +12,18 @@ Taken from the built-in demo, which uses made-up and openly licensed torrents.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/phone-library.png" alt="Torrent list on a phone: filter chips for state and tracker, compact rows with progress, live stats and a speed chart" width="250"></td>
-    <td align="center"><img src="docs/screenshots/phone-add.png" alt="Adding a torrent by URL on a phone, with the download folder filled in" width="250"></td>
-    <td align="center"><img src="docs/screenshots/phone-details.png" alt="Torrent details on a phone: status, peers, tracker, download path and options" width="250"></td>
+    <td align="center"><img src="docs/screenshots/phone-library.png" alt="Torrent list on a phone: filter chips for state and tracker, compact rows with progress and the date added, live stats and a speed chart" width="300"></td>
+    <td align="center"><img src="docs/screenshots/phone-select.png" alt="Two torrents selected after a long-press, with the selection bar at the bottom: exit, count, Resume, Pause, Recheck and Remove" width="300"></td>
   </tr>
   <tr>
     <td align="center">Library</td>
+    <td align="center">Long-press to select several</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/phone-add.png" alt="Adding a torrent by URL on a phone, with the download folder filled in" width="300"></td>
+    <td align="center"><img src="docs/screenshots/phone-details.png" alt="Torrent details on a phone: status, peers, tracker, download path and options" width="300"></td>
+  </tr>
+  <tr>
     <td align="center">Add a torrent</td>
     <td align="center">Details</td>
   </tr>

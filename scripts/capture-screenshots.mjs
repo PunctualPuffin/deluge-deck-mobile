@@ -61,6 +61,20 @@ try {
   await page.getByRole('button', { name: /Open details for Sintel/ }).click();
   await page.locator('.detail-drawer').waitFor();
   await shot(page, 'phone-details');
+  await page.close();
+
+  // Long-press a row with a real touch, then tap a second one.
+  page = await open(phone);
+  const touch = await phone.newCDPSession(page);
+  const held = await page.getByRole('button', { name: /Open details for Sintel/ }).boundingBox();
+  const finger = { x: held.x + held.width / 2, y: held.y + held.height / 2 };
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger] });
+  await page.waitForTimeout(700);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await page.locator('.bulk-bar').waitFor();
+  await page.getByRole('button', { name: /Select Ambient Worlds/ }).tap();
+  await page.locator('.mobile-transfer.selected').nth(1).waitFor();
+  await shot(page, 'phone-select');
   await phone.close();
 
   const desktop = await browser.newContext({
