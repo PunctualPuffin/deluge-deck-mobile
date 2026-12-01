@@ -992,3 +992,12 @@ test('the phone app bar spans the full width despite darkhand width:100%', async
   const css = await readFile(path.join(root, 'src/mobile-first.css'), 'utf8');
   assert.match(css, /width:calc\(100% \+ max\(10px,env\(safe-area-inset-left\)\) \+ max\(10px,env\(safe-area-inset-right\)\)\)!important;/);
 });
+
+test('no decorative animation runs forever (it kept the GPU busy while torrents were active)', async () => {
+  const css = await readFile(path.join(root, 'src/styles.css'), 'utf8');
+  assert.match(css, /\n\.stat-spark i,\.state-icon svg,\.progress-bar:after,\.brand-mark span \{ animation:none!important; \}/, 'applies to everyone, not only reduced motion');
+  const infinite = [...css.matchAll(/^([^\n{}]*)\{[^}]*animation:[^;}]*infinite/gm)].map((match) => match[1].trim());
+  assert.deepEqual(infinite.sort(), [
+    '.brand-mark span', '.progress-bar:after', '.skeleton-row td>*', '.spin', '.stat-spark i', '.state-icon.downloading svg', '.state-icon.seeding svg',
+  ].sort(), 'new never-ending animations need the same treatment (spinners and skeletons only run while loading)');
+});

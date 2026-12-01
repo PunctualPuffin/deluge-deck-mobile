@@ -922,9 +922,13 @@ tbody tr:hover .state-icon {
 @media (max-width:760px) {
   .stat-spark { right:9px;bottom:10px;opacity:.32; }
 }
-@media (prefers-reduced-motion:reduce) {
-  .stat-spark i,.state-icon svg,.progress-bar:after { animation:none!important; }
-}
+/* Decorative motion that never stops (bobbing download/seed icons, the sweep
+   across progress bars, bouncing stat and logo bars) made the browser draw a
+   new frame 60 times a second for as long as anything downloaded or seeded:
+   about a quarter of a CPU core in the GPU process with only three
+   downloading torrents (npm run profile). Keep them still. Loading spinners
+   and placeholder rows still animate, as they only run while loading. */
+.stat-spark i,.state-icon svg,.progress-bar:after,.brand-mark span { animation:none!important; }
 /* Global daemon operations: one compact top-bar command surface, with
    full-size manager dialogs for operations that need more context. */
 .global-controls,.account-menu{position:relative;flex:none}
