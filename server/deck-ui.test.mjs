@@ -977,3 +977,18 @@ test('phone rows start selecting on a long-press and show the date added', async
   assert.match(css, /\.mobile-transfer-open \{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; \}/);
   assert.match(css, /\.bulk-bar \.bulk-actions button \{\s*flex-direction:column;[^}]*font:600 10px/, 'selection actions are labelled on phones');
 });
+
+test('phone select mode can always be left from the selection bar', async () => {
+  const ui = await readFile(path.join(root, 'src/main.jsx'), 'utf8');
+  assert.match(ui, /const \[selecting, setSelecting\] = useState\(false\);\s*const exitSelection = \(\) => \{\s*setSelecting\(false\);\s*setSelected\(new Set\(\)\);\s*\};/);
+  assert.match(ui, /\{\(selected\.size > 0 \|\| \(mobileLayout && selecting\)\) && \(\s*<div className="bulk-bar"/, 'the bar stays up in select mode with nothing ticked');
+  assert.match(ui, /<button\s+className="bulk-exit"\s+onClick=\{exitSelection\}\s+aria-label=\{mobileLayout \? 'Done selecting' : 'Clear selection'\}/);
+  assert.match(ui, /disabled=\{Boolean\(actionBusy\) \|\| !selected\.size\} onClick=\{\(\) => act\('pause'\)\}/);
+  assert.match(ui, /\{mobileLayout && !selected\.size && !selecting && !addFiles && \(/, 'the add button gives way to the bar');
+  assert.doesNotMatch(ui.slice(ui.indexOf('function MobileTorrentList('), ui.indexOf('function TorrentTable(')), /useState\(false\)/, 'select mode lives in the app, not the list');
+});
+
+test('the phone app bar spans the full width despite darkhand width:100%', async () => {
+  const css = await readFile(path.join(root, 'src/mobile-first.css'), 'utf8');
+  assert.match(css, /width:calc\(100% \+ max\(10px,env\(safe-area-inset-left\)\) \+ max\(10px,env\(safe-area-inset-right\)\)\)!important;/);
+});

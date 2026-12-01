@@ -1760,9 +1760,8 @@ function SelectAllTorrents({ torrents, selected, setSelected }) {
 // the phone's own apps. Moving the finger further than this cancels it.
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_SLOP = 10;
-function MobileTorrentList({ torrents, selected, setSelected, onOpen, onMenu, loading, onAdd, sort, setSort }) {
+function MobileTorrentList({ torrents, selected, setSelected, selecting, setSelecting, onOpen, onMenu, loading, onAdd, sort, setSort }) {
   const listRef = useRef(null);
-  const [selecting, setSelecting] = useState(false);
   const selectMode = selecting || selected.size > 0;
   const rows = useWindowedRows(torrents, { listRef, enabled: !loading, estimate: 64, resetKey: `${sort.key}:${sort.direction}` });
   const toggle = hash => setSelected(current => {
@@ -1867,6 +1866,8 @@ function TorrentTable({
   torrents,
   selected,
   setSelected,
+  selecting,
+  setSelecting,
   onOpen,
   onMenu,
   loading,
@@ -2155,7 +2156,7 @@ function TorrentTable({
         ? 'ascending'
         : 'descending'
       : 'none';
-  if (mobile) return <MobileTorrentList torrents={sortedTorrents} selected={selected} setSelected={setSelected} onOpen={onOpen} onMenu={onMenu} loading={loading} onAdd={onAdd} sort={sort} setSort={setSort} />;
+  if (mobile) return <MobileTorrentList torrents={sortedTorrents} selected={selected} setSelected={setSelected} selecting={selecting} setSelecting={setSelecting} onOpen={onOpen} onMenu={onMenu} loading={loading} onAdd={onAdd} sort={sort} setSort={setSort} />;
   const renderCell = (key, torrent, Icon, index) => {
     if (key === 'name')
       return (
@@ -5105,6 +5106,13 @@ function App() {
   );
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(new Set());
+  // Phone select mode (Select or a long-press) can be on with nothing ticked;
+  // the selection bar stays up for as long as it is, so it can always be left.
+  const [selecting, setSelecting] = useState(false);
+  const exitSelection = () => {
+    setSelecting(false);
+    setSelected(new Set());
+  };
   const [actionBusy, setActionBusy] = useState('');
   const [detail, setDetail] = useState(null);
   const [addFiles, setAddFiles] = useState(null);
@@ -5620,6 +5628,8 @@ function App() {
               torrents={filtered}
               selected={selected}
               setSelected={setSelected}
+              selecting={selecting}
+              setSelecting={setSelecting}
               onOpen={openDetails}
               onMenu={(torrent, event) => {
                 menuTrigger.current = event.currentTarget;
@@ -5671,27 +5681,35 @@ function App() {
           </footer>
         </section>
       </main>
-      {mobileLayout && !selected.size && !addFiles && (
+      {mobileLayout && !selected.size && !selecting && !addFiles && (
         <button className="mobile-fab" onClick={() => setAddFiles([])} aria-label="Add torrent">
           <Plus size={24} />
         </button>
       )}
-      {selected.size > 0 && (
+      {(selected.size > 0 || (mobileLayout && selecting)) && (
         <div className="bulk-bar" aria-busy={Boolean(actionBusy)}>
+          <button
+            className="bulk-exit"
+            onClick={exitSelection}
+            aria-label={mobileLayout ? 'Done selecting' : 'Clear selection'}
+            title={mobileLayout ? 'Done selecting' : 'Clear selection'}
+          >
+            <X size={17} />
+          </button>
           <div className="bulk-count">
             <span>{selected.size}</span> selected
           </div>
           <div className="bulk-actions">
-            <button disabled={Boolean(actionBusy)} onClick={() => act('resume')}>
+            <button disabled={Boolean(actionBusy) || !selected.size} onClick={() => act('resume')}>
               <Play size={15} /> Resume
             </button>
-            <button disabled={Boolean(actionBusy)} onClick={() => act('pause')}>
+            <button disabled={Boolean(actionBusy) || !selected.size} onClick={() => act('pause')}>
               <Pause size={15} /> Pause
             </button>
-            <button disabled={Boolean(actionBusy)} onClick={() => act('recheck')}>
+            <button disabled={Boolean(actionBusy) || !selected.size} onClick={() => act('recheck')}>
               <RotateCcw size={15} /> Recheck
             </button>
-            <button className="danger" disabled={Boolean(actionBusy)} onClick={() => act('remove')}>
+            <button className="danger" disabled={Boolean(actionBusy) || !selected.size} onClick={() => act('remove')}>
               <Trash2 size={15} /> Remove
             </button>
           </div>

@@ -91,6 +91,10 @@ html.deluge-deck-hosted #deluge-deck-root { background:#0d1014; overscroll-behav
     display:flex!important; align-items:center; gap:10px!important;
     height:auto!important; min-height:0!important;
     margin:0 calc(-1 * max(10px,env(safe-area-inset-right))) 8px calc(-1 * max(10px,env(safe-area-inset-left)))!important;
+    /* darkhand.css pins width:100%; widen by the margins pulled back so the bar
+       reaches both screen edges instead of stopping 20px short on the right. */
+    width:calc(100% + max(10px,env(safe-area-inset-left)) + max(10px,env(safe-area-inset-right)))!important;
+    max-width:none!important; box-sizing:border-box!important;
     padding:calc(env(safe-area-inset-top) + 6px) max(10px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left))!important;
     border:0!important; border-bottom:1px solid var(--line)!important;
     background:#0d1014!important;
@@ -300,11 +304,21 @@ html.deluge-deck-hosted #deluge-deck-root { background:#0d1014; overscroll-behav
   :root[data-theme="darkhand"][data-theme] body .mobile-transfer-open { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
 
   /* Selection bar: label each action under its icon. */
-  :root[data-theme="darkhand"][data-theme] body .bulk-bar { gap:8px!important; padding:6px 8px 6px 14px!important; }
+  :root[data-theme="darkhand"][data-theme] body .bulk-bar { gap:6px!important; padding:6px 6px 6px 6px!important; }
+  :root[data-theme="darkhand"][data-theme] body .bulk-bar .bulk-exit { width:42px; height:42px; }
+  :root[data-theme="darkhand"][data-theme] body .bulk-bar .bulk-count { flex:1 1 auto; min-width:0; font-size:12px; }
   :root[data-theme="darkhand"][data-theme] body .bulk-bar .bulk-actions { gap:2px!important; }
   :root[data-theme="darkhand"][data-theme] body .bulk-bar .bulk-actions button {
-    flex-direction:column; justify-content:center; gap:3px!important; min-width:58px!important; min-height:48px!important; padding:5px 4px!important;
+    flex-direction:column; justify-content:center; gap:3px!important; min-width:52px!important; min-height:48px!important; padding:5px 4px!important;
     font:600 10px/1 Deck Inter,system-ui,sans-serif!important;
   }
   :root[data-theme="darkhand"][data-theme] body .bulk-bar .bulk-actions button svg { width:18px!important; height:18px!important; margin:0!important; }
 }
+
+/* Selection bar: leave it with the × on the left (phones and desktop). */
+:root[data-theme="darkhand"][data-theme] body .bulk-bar .bulk-exit {
+  flex:none; display:grid; place-items:center; width:32px; height:32px; padding:0; margin:0;
+  border:0; border-radius:9px; background:var(--surface-2); color:var(--text); cursor:pointer;
+}
+:root[data-theme="darkhand"][data-theme] body .bulk-bar .bulk-exit:hover { background:var(--surface); }
+:root[data-theme="darkhand"][data-theme] body .bulk-bar .bulk-actions button:disabled { opacity:.45; }
