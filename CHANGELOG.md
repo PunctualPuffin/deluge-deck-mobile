@@ -1,3 +1,8 @@
+## 1.1.13 — leave select mode from the bar, full-width phone header
+
+- Phones: the selection bar has a × on the left that leaves select mode, so it can be left without scrolling back to the top of a long list. The bar now stays up for as long as select mode is on, even with nothing ticked (its actions are disabled then), and the add button gives way to it. On desktop the same × clears the selection.
+- Phones: the app bar reaches the right edge of the screen. It was pulled out to the edges with negative margins but kept a fixed 100% width, which left a 20px gap on the right.
+
 ## 1.1.12 — long-press to select, date added on phone rows
 
 - Phones: long-press a torrent to start selecting with it ticked (Select still works too). Tapping rows then ticks more; Done clears. Scrolling cancels a long-press, and iOS no longer starts a text selection or callout on a held row.
