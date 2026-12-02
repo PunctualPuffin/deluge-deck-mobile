@@ -1,3 +1,12 @@
+## 1.1.15 — a desktop details pane that fits, files as a table
+
+- Fix: file progress always read 1% (or 0%). Deluge reports each file's progress as a fraction from 0 to 1, and Deck showed that number as a percentage. The demo data and its test used percentages too, which hid it.
+- Desktop: the window holds the torrent table and a details pane, and the page itself no longer scrolls. The table scrolls inside whatever height the pane leaves (short libraries still end at their last row), so opening a torrent never pushes the details below the fold or the table off screen. Works with the pane below or beside the table.
+- Desktop: the session stats and speed chart moved out of the main view into the details pane: shown on their own when no torrent is open, and as a Session tab beside Overview, Files, Peers and Trackers. The "Stats above/below" switch is gone. Phones keep the stats below the list.
+- Desktop: the Files tab is a table with one row per folder and file: collapsible folders, size, a progress bar, and priority (Skip, Low, Normal, High; folders show Mixed when their files differ). Folders add up their files' size and progress. Rename by double-clicking a name or with the pencil that appears on hover. In a narrow side pane, size moves into the name's tooltip and progress shows as a percentage.
+- The Files tab now shows when it is loading and when Deluge returns an error (with Try again), and no longer shows "Availability", which Deluge does not report per file.
+- Footer: peer connections ("17 of 200 connections") and larger download and upload speeds.
+
 ## 1.1.14 — much lighter on CPU
 
 Measured with the new `npm run profile` on a desktop-sized window, against Deluge 2.2 with 300 torrents (3 downloading), over 30 seconds of the page sitting open:
