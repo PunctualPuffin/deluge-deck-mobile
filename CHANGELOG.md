@@ -1,3 +1,9 @@
+## 1.1.18 — one-row table header
+
+- Desktop: the column chooser (☰) moved into the table header, above the rows' ⋯ buttons. The strip it had above the header is gone, so the list gains a row.
+- Desktop: the header checkbox lines up with the row checkboxes. Their column was 4px too narrow for a checkbox, so the two sat in different places; it is now 34px and both are centred.
+- README: a screenshot of the right-click menu.
+
 ## 1.1.17 — right-click menu on desktop
 
 - Desktop: right-click a torrent for its actions, at the pointer: view details, pause or resume, force recheck, move storage, rename, copy the magnet link, reannounce, queue position, and remove. Right-clicking one of several selected torrents applies the actions to all of them (rename, details and magnet link need a single torrent). Shift+F10 and the menu key open it for the focused row.
