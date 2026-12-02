@@ -1,3 +1,10 @@
+## 1.1.17 — right-click menu on desktop
+
+- Desktop: right-click a torrent for its actions, at the pointer: view details, pause or resume, force recheck, move storage, rename, copy the magnet link, reannounce, queue position, and remove. Right-clicking one of several selected torrents applies the actions to all of them (rename, details and magnet link need a single torrent). Shift+F10 and the menu key open it for the focused row.
+- Move storage can move several torrents at once.
+- The torrent menu is compact on desktop (smaller rows and text) and opens below the pointer or its ⋯ button, above it when there is no room. The phone sheet keeps its touch-sized rows and gains Force recheck.
+- The browser's own right-click menu works again in text fields and links (it was switched off everywhere).
+
 ## 1.1.16 — details pane docked to the bottom, slimmer
 
 - Desktop: the details pane docks to the bottom of the window (or the right edge) at a steady height you can drag, and the torrent table fills the space above it. The pane no longer changes height between tabs.
