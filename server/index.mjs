@@ -138,6 +138,13 @@ let demoDaemonConnected = true;
 let demoSessionPaused = false;
 const demoFilePriorities = new Map();
 const demoTrackerIcons = new Map();
+const DEMO_FILES = [
+  { path: 'Sintel (2010)/sintel-4k.mkv', size: 4720000000, progress: 0.672, priority: 7 },
+  { path: 'Sintel (2010)/poster.jpg', size: 1250000, progress: 1, priority: 4 },
+  { path: 'Sintel (2010)/subtitles/en.srt', size: 48200, progress: 1, priority: 4 },
+  { path: 'Sintel (2010)/subtitles/de.srt', size: 51300, progress: 0.4, priority: 4 },
+  { path: 'Sintel (2010)/extras/making-of.mkv', size: 312000000, progress: 0, priority: 0 },
+];
 function demoUpdate() { return { connected: demoDaemonConnected, torrents: Object.fromEntries(demoTorrents), stats: { download_rate: demoSessionPaused ? 0 : 18400000, upload_rate: demoSessionPaused ? 0 : 2520000, max_download: demoConfig.max_download_speed, max_upload: demoConfig.max_upload_speed, num_connections: demoDaemonConnected ? 17 : 0, max_num_connections: demoConfig.max_connections_global, dht_nodes: demoDaemonConnected ? 684 : 0, free_space: 428_600_000_000, has_incoming_connections: demoDaemonConnected, external_ip: '203.0.113.42' }, filters: { state: ['Downloading', 'Seeding', 'Paused', 'Queued'] }, fetchedAt: Date.now() }; }
 function moveDemoQueue(ids, direction) {
   const selected = new Set(ids);
@@ -194,7 +201,11 @@ function demoRpc(method, params) {
   if (method === 'core.get_session_status') return { payload_download_rate: demoSessionPaused ? 0 : 18400000, payload_upload_rate: demoSessionPaused ? 0 : 2520000 };
   if (method === 'core.force_reannounce') { ids.forEach((id) => { if (demoTorrents.has(id)) demoTorrents.get(id).tracker_status = 'Announcing'; }); return true; }
   if (method === 'web.get_torrent_status') { const torrent = demoTorrents.get(params[0]); return torrent ? { ...torrent, magnet_uri: `magnet:?xt=urn:btih:${params[0]}&dn=${encodeURIComponent(torrent.name)}` } : {}; }
-  if (method === 'web.get_torrent_files') { const priorities = demoFilePriorities.get(params[0]) || [4, 4]; return [{ path: 'Sample folder/readme.txt', size: 1200000, progress: 100, availability: 1, priority: priorities[0], index: 0 }, { path: 'Sample folder/video.mkv', size: 4800000000, progress: 68, availability: 0.84, priority: priorities[1], index: 1 }]; }
+  if (method === 'web.get_torrent_files') {
+    // Like Deluge: progress is a fraction (0–1), and there is no per-file availability.
+    const priorities = demoFilePriorities.get(params[0]) || DEMO_FILES.map((file) => file.priority);
+    return DEMO_FILES.map((file, index) => ({ path: file.path, size: file.size, progress: file.progress, priority: priorities[index] ?? 4, index }));
+  }
   if (method === 'core.set_torrent_file_priorities') { demoFilePriorities.set(params[0], Array.isArray(params[1]) ? params[1].map((value) => Number(value) || 0) : []); return true; }
   if (method === 'core.pause_torrents') ids.forEach((id) => { if (demoTorrents.has(id)) demoTorrents.get(id).state = 'Paused'; });
   if (method === 'core.resume_torrents') ids.forEach((id) => { if (demoTorrents.has(id)) demoTorrents.get(id).state = 'Downloading'; });

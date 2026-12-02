@@ -16,6 +16,8 @@ import {
   Copy,
   Download,
   FileArchive,
+  File as FileIcon,
+  Folder,
   FolderOpen,
   Gauge,
   HardDrive,
@@ -47,6 +49,7 @@ import {
   Sun,
   Trash2,
   UploadCloud,
+  Users,
   Wifi,
   WifiOff,
   X,
@@ -56,6 +59,8 @@ import {
   createRequestGate,
   formatBytes,
   normalizeTorrentFiles,
+  filePercent,
+  filePercentLabel,
 } from '../server/hosted-contracts.mjs';
 import { useWindowedRows } from './app/useWindowedRows.js';
 import { mapTorrents } from './app/torrent-model.js';
@@ -71,6 +76,7 @@ import { installStandaloneClass, preventIOSFocusZoom } from './app/ios-viewport.
 import { rememberedLogin, signInWithRememberedLogin } from './app/remembered-login.js';
 import { trackerIconKey, trackerIconsApi, iconFromFile, iconFromUrl } from './app/tracker-icons.js';
 import { addedDate } from './app/added-date.js';
+import { FILE_PRIORITIES, fileTableRows } from './app/file-table.js';
 import { TorrentNetworkDetails } from './app/TorrentNetworkDetails.jsx';
 import { DarkhandOverview, DarkhandSwitches, DarkhandDetails } from './app/Darkhand.jsx';
 import './styles.css';
@@ -2654,12 +2660,148 @@ function InlineRename({ initialName, onSave, onCancel, busy = false }) {
     </span>
   );
 }
-function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs = false }) {
+function TriStateCheckbox({ checked, indeterminate, onChange, label, disabled }) {
+  const box = useRef(null);
+  useEffect(() => {
+    if (box.current) box.current.indeterminate = Boolean(indeterminate);
+  }, [indeterminate]);
+  return <input ref={box} type="checkbox" checked={checked} onChange={onChange} aria-label={label} disabled={disabled} />;
+}
+// Desktop Files tab: one compact row per folder and file.
+function FilesTable({ files, selected, setSelected, onPriority, onFolderPriority, busy, editingPath, setEditingPath, onRename, renameBusy }) {
+  const rows = useMemo(() => fileTableRows(files), [files]);
+  const [collapsed, setCollapsed] = useState(() => new Set());
+  const visible = rows.filter((row) => !row.ancestors.some((path) => collapsed.has(path)));
+  const toggleFolder = (path) => setCollapsed((current) => {
+    const next = new Set(current);
+    if (next.has(path)) next.delete(path);
+    else next.add(path);
+    return next;
+  });
+  const setMany = (positions, on) => setSelected((current) => {
+    const next = new Set(current);
+    positions.forEach((position) => (on ? next.add(position) : next.delete(position)));
+    return next;
+  });
+  const all = files.map((_, position) => position);
+  const selectedCount = all.filter((position) => selected.has(position)).length;
+  return (
+    <div className="files-table-scroll">
+      <table className="files-table" aria-label="Files in this torrent">
+        <colgroup>
+          <col className="files-col-check" />
+          <col />
+          <col className="files-col-size" />
+          <col className="files-col-progress" />
+          <col className="files-col-priority" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">
+              <TriStateCheckbox
+                checked={all.length > 0 && selectedCount === all.length}
+                indeterminate={selectedCount > 0 && selectedCount < all.length}
+                onChange={() => setMany(all, selectedCount !== all.length)}
+                label="Select all files"
+              />
+            </th>
+            <th scope="col">Name</th>
+            <th scope="col">Size</th>
+            <th scope="col">Progress</th>
+            <th scope="col">Priority</th>
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map((row) => {
+            const folder = row.type === 'folder';
+            const positions = folder ? row.positions : [row.position];
+            const ticked = positions.filter((position) => selected.has(position)).length;
+            const open = folder && !collapsed.has(row.path);
+            return (
+              <tr
+                key={folder ? `folder:${row.path}` : `file:${row.position}`}
+                className={`${folder ? 'files-folder' : 'files-file'}${row.priority === 0 ? ' skipped' : ''}${ticked ? ' selected' : ''}`}
+              >
+                <td>
+                  <TriStateCheckbox
+                    checked={ticked === positions.length}
+                    indeterminate={ticked > 0 && ticked < positions.length}
+                    onChange={() => setMany(positions, ticked !== positions.length)}
+                    label={`Select ${row.path}`}
+                  />
+                </td>
+                <td>
+                  <span className="files-name" style={{ '--files-depth': row.depth }}>
+                    {folder ? (
+                      <button className="files-twisty" aria-expanded={open} aria-label={`${open ? 'Collapse' : 'Expand'} ${row.path}`} onClick={() => toggleFolder(row.path)}>
+                        <ChevronRight size={14} />
+                      </button>
+                    ) : <span className="files-twisty" aria-hidden="true" />}
+                    {folder ? (open ? <FolderOpen size={14} /> : <Folder size={14} />) : <FileIcon size={14} />}
+                    {editingPath === row.path ? (
+                      <InlineRename
+                        initialName={row.name}
+                        onSave={(name) => onRename(folder ? { type: 'folder', folder: row.path } : { type: 'file', file: row.file, index: row.position }, name)}
+                        onCancel={() => setEditingPath('')}
+                        busy={renameBusy}
+                      />
+                    ) : (
+                      <>
+                        <span className="files-label" title={`${row.path} · ${formatBytes(row.size)} (double-click to rename)`} onDoubleClick={() => setEditingPath(row.path)}>{row.name}</span>
+                        <button className="files-rename" onClick={() => setEditingPath(row.path)} disabled={renameBusy} aria-label={`Rename ${row.path}`} title="Rename">
+                          <Pencil size={12} />
+                        </button>
+                      </>
+                    )}
+                  </span>
+                </td>
+                <td className="files-size">{formatBytes(row.size)}</td>
+                <td>
+                  <span className="files-progress">
+                    <span className="files-bar" role="progressbar" aria-label={`${row.name} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(row.percent)}>
+                      <i style={{ width: `${row.percent}%` }} />
+                    </span>
+                    <span className="files-percent">{filePercentLabel(row.percent)}</span>
+                  </span>
+                </td>
+                <td>
+                  <select
+                    className="files-priority"
+                    value={row.priority ?? ''}
+                    disabled={busy || renameBusy}
+                    aria-label={`Priority for ${row.path}`}
+                    onChange={(event) => (folder ? onFolderPriority(row.path, event.target.value) : onPriority(row.position, event.target.value))}
+                  >
+                    {row.priority === null && <option value="" disabled>Mixed</option>}
+                    {FILE_PRIORITIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+// Desktop details pane with no torrent open: the session statistics.
+function SessionPane({ children }) {
+  return (
+    <section className="detail-drawer dh-inline-details dh-session-pane" aria-label="Session statistics">
+      <div className="drawer-head">
+        <h2>Session</h2>
+        <span className="dh-session-hint">Select a torrent to see its details</span>
+      </div>
+      <div className="drawer-content dh-session-content">{children}</div>
+    </section>
+  );
+}
+function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs = false, session = null }) {
   const drawerRef = useRef(null);
   useModalFocus(drawerRef, !inline);
   useDialogDismiss(onClose, drawerRef, false, !inline);
   const [tab, setTab] = useState('overview');
-  const tabs = networkTabs ? ['overview', 'files', 'peers', 'trackers'] : ['overview', 'files'];
+  const tabs = [...(networkTabs ? ['overview', 'files', 'peers', 'trackers'] : ['overview', 'files']), ...(session ? ['session'] : [])];
   const [files, setFiles] = useState([]);
   const [fileState, setFileState] = useState({ status: 'idle', error: '' });
   const [fileAction, setFileAction] = useState({ index: null, error: '' });
@@ -3029,6 +3171,10 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
               )}
             </section>
           </div>
+        ) : tab === 'session' && session ? (
+          <div className="drawer-content dh-session-content" id="drawer-panel-session" role="tabpanel" aria-labelledby="drawer-tab-session">
+            {session}
+          </div>
         ) : ['peers', 'trackers'].includes(tab) ? (
           <TorrentNetworkDetails hash={torrent.hash} kind={tab} />
         ) : (
@@ -3038,7 +3184,15 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
             role="tabpanel"
             aria-labelledby="drawer-tab-files"
           >
-            <div className="files-selection-bar">
+            {fileState.status === 'loading' && <p className="files-status" role="status">Loading files…</p>}
+            {fileState.status === 'error' && (
+              <div className="file-action-error" role="alert">
+                {fileState.error}{' '}
+                <button className="secondary-button small" onClick={loadFiles}>Try again</button>
+              </div>
+            )}
+            {fileState.status === 'ready' && !files.length && <p className="files-status" role="status">Deluge has not listed any files for this torrent yet.</p>}
+            {(!inline || selectedFiles.size > 0) && <div className="files-selection-bar">
               <span>
                 {selectedFiles.size
                   ? `${selectedFiles.size} selected`
@@ -3073,8 +3227,21 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
                   </>
                 )}
               </div>
-            </div>
-            <div className="file-list">
+            </div>}
+            {inline ? (
+              files.length > 0 && <FilesTable
+                files={files}
+                selected={selectedFiles}
+                setSelected={setSelectedFiles}
+                onPriority={setFilePriority}
+                onFolderPriority={setFolderPriority}
+                busy={fileAction.index !== null}
+                editingPath={editingPath}
+                setEditingPath={setEditingPath}
+                onRename={renameEntry}
+                renameBusy={renameState.busy}
+              />
+            ) : <div className="file-list">
               {treeRows.map((entry) =>
                 entry.type === 'folder' ? (
                   <div
@@ -3198,15 +3365,12 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
                     </button>
                     <small>
                       {formatBytes(entry.file.size)} ·{' '}
-                      {Number(entry.file.progress ?? 0).toFixed(0)}% complete ·{' '}
-                      {entry.file.availability == null
-                        ? 'Availability —'
-                        : `Availability ${Number(entry.file.availability).toFixed(2)}`}
+                      {filePercentLabel(entry.file.percent ?? filePercent(entry.file.progress))} complete
                     </small>
                   </div>
                 ),
               )}
-            </div>
+            </div>}
             {renameState.error && (
               <div className="file-action-error" role="alert">
                 {renameState.error}
@@ -5509,10 +5673,13 @@ function App() {
     all: 'Torrents',
     active: 'Active now', downloading: 'Downloading', seeding: 'Seeding', paused: 'Paused',
   }[filter] || 'Torrents';
+  const sessionOverview = (
+    <DarkhandOverview stats={stats} counts={torrentCounts} onPreferences={openPreferences} fresh={!refreshError} sourceKey={sessionData?.host?.id || sessionData?.delugeUrl || 'default'} />
+  );
   return (
     <TrackerIconsContext.Provider value={trackerIconsContext}>
     <div
-      className={`app-shell dh-dashboard dh-stats-${darkhandLayout.stats} dh-details-${darkhandLayout.details} ${darkhandLayout.collapsed ? 'dh-details-collapsed' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}
+      className={`app-shell dh-dashboard ${mobileLayout ? 'dh-stats-below' : 'dh-desktop'} dh-details-${darkhandLayout.details} ${darkhandLayout.collapsed ? 'dh-details-collapsed' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}
       style={{ '--dh-details-width': `${darkhandLayout.width || 400}px`, '--dh-details-height': darkhandLayout.height ? `${darkhandLayout.height}px` : '30vh' }}
       onContextMenuCapture={(event) => {
         event.preventDefault();
@@ -5652,12 +5819,17 @@ function App() {
               loading={loading}
               onAdd={() => setAddFiles([])}
             />
-            <>
-              <DarkhandOverview stats={stats} counts={torrentCounts} onPreferences={openPreferences} fresh={!refreshError} sourceKey={sessionData?.host?.id || sessionData?.delugeUrl || 'default'} />
-              {!mobileLayout && <DarkhandDetails layout={darkhandLayout} setLayout={setDarkhandLayout} torrentHash={detail?.hash}>
-                {detail && <DetailDrawer key={detail.hash} torrent={detail} inline networkTabs onClose={() => { setDetail(null); setDarkhandLayout(current => ({ ...current, collapsed: true })); }} onAction={action => act(action, [detail.hash])} />}
-              </DarkhandDetails>}
-            </>
+            {/* Phones keep the session stats below the list. On desktop they live in
+                the details pane: on their own with no torrent open, and as the
+                Session tab beside a torrent's details, so they never push the
+                details below the fold. */}
+            {mobileLayout ? sessionOverview : (
+              <DarkhandDetails layout={darkhandLayout} setLayout={setDarkhandLayout} torrentHash={detail?.hash}>
+                {detail
+                  ? <DetailDrawer key={detail.hash} torrent={detail} inline networkTabs session={sessionOverview} onClose={() => { setDetail(null); setDarkhandLayout(current => ({ ...current, collapsed: true })); }} onAction={action => act(action, [detail.hash])} />
+                  : <SessionPane>{sessionOverview}</SessionPane>}
+              </DarkhandDetails>
+            )}
           </div>
           <footer className="deck-status-rail" aria-label="Session status">
             <span
@@ -5673,10 +5845,16 @@ function App() {
               </strong>
             </span>
             <span><i className={refreshError ? 'status-dot' : 'status-dot live'} />{refreshError ? 'Connection interrupted' : 'Live sync'}</span>
+            {stats.num_connections != null && (
+              <span title="Peer connections now, out of Deluge's global limit">
+                <Users size={13} />
+                {stats.num_connections} of {Number(stats.max_num_connections) < 0 ? 'unlimited' : stats.max_num_connections ?? '—'} connections
+              </span>
+            )}
             {Number(stats.dht_nodes) > 0 && <span><Network size={13} />{stats.dht_nodes} DHT nodes</span>}
             <span className="status-rail-spacer" />
-            <span><ArrowDown size={13} />{rate(stats.download_rate)}</span>
-            <span><ArrowUp size={13} />{rate(stats.upload_rate)}</span>
+            <span className="status-rate down" title={`Download${Number(stats.max_download) >= 0 ? ` · limit ${stats.max_download} KiB/s` : ''}`}><ArrowDown size={14} />{rate(stats.download_rate)}</span>
+            <span className="status-rate up" title={`Upload${Number(stats.max_upload) >= 0 ? ` · limit ${stats.max_upload} KiB/s` : ''}`}><ArrowUp size={14} />{rate(stats.upload_rate)}</span>
             <span className="status-ip"><Wifi size={13} />{stats.external_ip || 'IP unavailable'}</span>
           </footer>
         </section>

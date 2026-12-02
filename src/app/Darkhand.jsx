@@ -8,7 +8,9 @@ const rate = n => `${formatBytes(Math.max(0, Number(n) || 0))}/s`;
 const limit = n => Number(n) >= 0 ? `${n} KiB/s limit` : 'No limit';
 
 export function DarkhandSwitches({ layout, setLayout }) {
-  return <div className="dh-switches">{[['stats', 'Stats', ['above', 'below']], ['details', 'Details', ['right', 'bottom']]].map(([key, label, values]) => <div key={key} role="group" aria-label={`${label} placement`}><span>{label}</span><div>{values.map(value => <button key={value} aria-pressed={layout[key] === value} onClick={() => setLayout(current => ({ ...current, [key]: value }))}>{value[0].toUpperCase() + value.slice(1)}</button>)}</div></div>)}</div>;
+  // Session stats now live in the details pane (Session tab), so only the
+  // pane's placement is a choice.
+  return <div className="dh-switches">{[['details', 'Details', ['right', 'bottom']]].map(([key, label, values]) => <div key={key} role="group" aria-label={`${label} placement`}><span>{label}</span><div>{values.map(value => <button key={value} aria-pressed={layout[key] === value} onClick={() => setLayout(current => ({ ...current, [key]: value }))}>{value[0].toUpperCase() + value.slice(1)}</button>)}</div></div>)}</div>;
 }
 
 export function DarkhandOverview({ stats, counts, onPreferences, fresh, sourceKey }) {
@@ -133,7 +135,7 @@ export function DarkhandDetails({ layout, setLayout, torrentHash, children }) {
       onPointerMove={e => { if (drag.current) resize(drag.current.size - (vertical ? e.clientY - drag.current.y : e.clientX - drag.current.x)); }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
       onKeyDown={e => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const r = panel.current.getBoundingClientRect(); resize((vertical ? r.height : r.width) + (['ArrowUp', 'ArrowLeft'].includes(e.key) ? 20 : -20)); } }} />}
-    <button className="dh-details-toggle" aria-expanded={!layout.collapsed} onClick={() => { setAutoFit(true); setLayout(current => ({ ...current, collapsed: !current.collapsed })); }}>{layout.collapsed ? 'Open torrent details' : 'Collapse torrent details'}</button>
+    <button className="dh-details-toggle" aria-expanded={!layout.collapsed} onClick={() => { setAutoFit(true); setLayout(current => ({ ...current, collapsed: !current.collapsed })); }}>{torrentHash ? (layout.collapsed ? 'Open torrent details' : 'Collapse torrent details') : (layout.collapsed ? 'Show session stats' : 'Hide session stats')}</button>
     {!layout.collapsed && <div className="dh-details-scroll">{children}</div>}
   </section>;
 }

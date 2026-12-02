@@ -83,19 +83,18 @@ try {
     colorScheme: 'dark',
     reducedMotion: 'reduce',
   });
-  // Details collapsed until a torrent is opened (a saved layout choice), so the
-  // library shot is not half empty panel.
   await desktop.addInitScript(() => {
-    localStorage.setItem('deck-darkhand-layout', JSON.stringify({ stats: 'below', details: 'bottom', collapsed: true }));
+    localStorage.setItem('deck-darkhand-layout', JSON.stringify({ details: 'bottom', collapsed: false }));
   });
+  // With no torrent open, the details pane shows the session stats.
   page = await open(desktop);
-  // Four demo torrents leave the bottom of a 900px window empty; frame tighter.
-  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.locator('.dh-session-pane').waitFor();
   await shot(page, 'desktop-library');
-  await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.locator('tbody tr', { hasText: 'Sintel' }).locator('.torrent-open').click();
-  await page.locator('.detail-drawer').waitFor();
+  await page.locator('.detail-drawer[aria-label="Torrent details"]').waitFor();
+  await page.getByRole('tab', { name: 'files' }).click();
+  await page.locator('.files-table').waitFor();
   await shot(page, 'desktop-details');
   await page.close();
 

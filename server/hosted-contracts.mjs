@@ -9,6 +9,12 @@ export const UI_KEYS = [
   'max_download_speed', 'max_upload_speed', 'distributed_copies',
 ];
 
+// Deluge reports file progress as a fraction from 0 to 1 (Torrent.get_file_progress),
+// and web.get_torrent_files passes it through unchanged.
+export const filePercent = (progress) => Math.max(0, Math.min(100, (Number(progress) || 0) * 100));
+// Whole percent, rounded down so an unfinished file never reads 100%.
+export const filePercentLabel = (percent) => (percent >= 100 ? '100%' : `${Math.floor(percent)}%`);
+
 export function normalizeTorrentFiles(payload) {
   const rows = [];
   const join = (prefix, part = '') => {
@@ -27,7 +33,7 @@ export function normalizeTorrentFiles(payload) {
       children.forEach((child) => visit(child, path));
       return;
     }
-    if (path) rows.push({ ...node, path });
+    if (path) rows.push({ ...node, path, percent: filePercent(node.progress) });
   };
   visit(payload);
   return rows;

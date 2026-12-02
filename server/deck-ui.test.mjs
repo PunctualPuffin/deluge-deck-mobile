@@ -547,13 +547,12 @@ test('torrent detail files and folders support inline rename controls', async ()
   assert.match(server, /'core\.rename_files', 'core\.rename_folder'/);
 });
 
-test('torrent detail files show completion and availability', async () => {
+test('torrent detail files show completion from Deluge\'s 0–1 progress, without availability', async () => {
   const [ui, server] = await Promise.all([source(), readFile(path.join(root, 'server/index.mjs'), 'utf8')]);
-  assert.match(ui, /% complete/);
-  assert.match(ui, /Availability/);
-  assert.match(ui, /entry\.file\.progress/);
-  assert.match(ui, /entry\.file\.availability/);
-  assert.match(server, /availability: 0\.84/);
+  assert.match(ui, /\{filePercentLabel\(entry\.file\.percent \?\? filePercent\(entry\.file\.progress\)\)\} complete/);
+  assert.doesNotMatch(ui, /Availability|entry\.file\.availability/, 'Deluge has no per-file availability');
+  assert.match(server, /progress: 0\.672/, 'the demo sends fractions like Deluge');
+  assert.doesNotMatch(server, /availability:/);
 });
 
 test('add torrent review supports selecting individual torrent files', async () => {
@@ -925,7 +924,7 @@ test('shift-click selects the range between the last clicked row and this one', 
 
 test('closing inline torrent details also collapses the details panel', async () => {
   const ui = await source();
-  assert.match(ui, /inline networkTabs onClose=\{\(\) => \{ setDetail\(null\); setDarkhandLayout\(current => \(\{ \.\.\.current, collapsed: true \}\)\); \}\}/);
+  assert.match(ui, /inline networkTabs session=\{sessionOverview\} onClose=\{\(\) => \{ setDetail\(null\); setDarkhandLayout\(current => \(\{ \.\.\.current, collapsed: true \}\)\); \}\}/);
 });
 
 test('phone add dialog uses 14px fields and full-width URL, path and allocation fields', async () => {
@@ -1000,4 +999,45 @@ test('no decorative animation runs forever (it kept the GPU busy while torrents 
   assert.deepEqual(infinite.sort(), [
     '.brand-mark span', '.progress-bar:after', '.skeleton-row td>*', '.spin', '.stat-spark i', '.state-icon.downloading svg', '.state-icon.seeding svg',
   ].sort(), 'new never-ending animations need the same treatment (spinners and skeletons only run while loading)');
+});
+
+test('desktop session stats live in the details pane, not between the table and the details', async () => {
+  const ui = await source();
+  const darkhand = await readFile(path.join(root, 'src/app/Darkhand.jsx'), 'utf8');
+  assert.match(ui, /\{mobileLayout \? sessionOverview : \(\s*<DarkhandDetails/, 'phones keep the stats below the list');
+  assert.match(ui, /\{detail\s*\? <DetailDrawer key=\{detail\.hash\} torrent=\{detail\} inline networkTabs session=\{sessionOverview\}/);
+  assert.match(ui, /: <SessionPane>\{sessionOverview\}<\/SessionPane>\}/, 'shown on its own with no torrent open');
+  assert.match(ui, /\.\.\.\(session \? \['session'\] : \[\]\)/, 'Session tab beside Overview, Files, Peers and Trackers');
+  assert.equal((ui.match(/<DarkhandOverview /g) || []).length, 1, 'rendered from one place');
+  assert.match(darkhand, /\[\['details', 'Details', \['right', 'bottom'\]\]\]/, 'no Stats placement switch');
+  assert.match(darkhand, /'Show session stats' : 'Hide session stats'/);
+});
+
+test('the footer carries connections and the session speeds', async () => {
+  const ui = await source();
+  assert.match(ui, /\{stats\.num_connections\} of \{Number\(stats\.max_num_connections\) < 0 \? 'unlimited' : stats\.max_num_connections \?\? '—'\} connections/);
+  assert.match(ui, /<span className="status-rate down" title=\{[^\n]*?\}><ArrowDown size=\{14\} \/>\{rate\(stats\.download_rate\)\}<\/span>/);
+  assert.match(ui, /<span className="status-rate up" title=\{[^\n]*?\}><ArrowUp size=\{14\} \/>\{rate\(stats\.upload_rate\)\}<\/span>/);
+});
+
+test('desktop Files tab is a table; phones keep the list; loading and errors show', async () => {
+  const ui = await source();
+  assert.match(ui, /\{inline \? \(\s*files\.length > 0 && <FilesTable/);
+  assert.match(ui, /<table className="files-table" aria-label="Files in this torrent">/);
+  for (const heading of ['Name', 'Size', 'Progress', 'Priority']) assert.match(ui, new RegExp(`<th scope="col">${heading}</th>`));
+  assert.match(ui, /\{row\.priority === null && <option value="" disabled>Mixed<\/option>\}/);
+  assert.match(ui, /onDoubleClick=\{\(\) => setEditingPath\(row\.path\)\}/, 'double-click to rename');
+  assert.match(ui, /\{fileState\.status === 'loading' && <p className="files-status" role="status">Loading files…<\/p>\}/);
+  assert.match(ui, /<button className="secondary-button small" onClick=\{loadFiles\}>Try again<\/button>/);
+});
+
+test('the desktop dashboard fits the window: the table gives up space first, the pane never overflows', async () => {
+  const ui = await source();
+  const css = await readFile(path.join(root, 'src/mobile-first.css'), 'utf8');
+  assert.match(ui, /\$\{mobileLayout \? 'dh-stats-below' : 'dh-desktop'\}/);
+  assert.match(css, /\.app-shell\.dh-desktop \{ height:100dvh!important; min-height:0!important; overflow:hidden!important; \}/);
+  assert.match(css, /\.dh-desktop \.dh-panels \{ display:flex; flex-direction:column; flex:1 1 auto; min-height:0; gap:16px; \}/);
+  assert.match(css, /flex:0 1000 auto!important; height:auto!important; min-height:160px!important;/, 'table shrinks first, to 160px');
+  assert.match(css, /\.dh-desktop \.dh-panels>\.dh-details-card \{[^}]*flex:0 1 auto; display:flex; flex-direction:column; min-height:120px;/);
+  assert.match(css, /@container \(max-width:640px\) \{[^@]*\.files-bar \{ display:none; \}/, 'narrow pane drops the bar, keeps the name');
 });

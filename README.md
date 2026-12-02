@@ -31,16 +31,16 @@ Taken from the built-in demo, which uses made-up and openly licensed torrents.
 
 ### Desktop
 
-![Desktop library: sidebar with states and trackers, torrent table, live stats and a speed chart](docs/screenshots/desktop-library.png)
+![Desktop library: sidebar with states and trackers, the torrent table, and the details pane showing session stats and the speed chart](docs/screenshots/desktop-library.png)
 
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/desktop-add.png" alt="Adding a torrent by URL on desktop" width="420"></td>
-    <td align="center"><img src="docs/screenshots/desktop-details.png" alt="Torrent details open below the table on desktop" width="420"></td>
+    <td align="center"><img src="docs/screenshots/desktop-details.png" alt="A torrent's files on desktop: a table with folders, size, progress and priority" width="420"></td>
   </tr>
   <tr>
     <td align="center">Add a torrent</td>
-    <td align="center">Details</td>
+    <td align="center">A torrent's files</td>
   </tr>
 </table>
 
@@ -49,6 +49,7 @@ Taken from the built-in demo, which uses made-up and openly licensed torrents.
 - **Home-screen app:** opens full screen with a dark status bar and its own icon, and no light page shows when you scroll past the ends.
 - **Compact list:** each torrent is one line for the name, a thin progress bar, and one line for state, rates and ETA.
 - **Filter by tracker:** chips on phones and a Trackers section in the desktop sidebar, with counts.
+- **Desktop details pane:** the torrent list and a details pane share the window, so opening a torrent never pushes anything off screen. Files are a table with folders, size, progress and priority, and the session stats and speed chart have their own Session tab.
 - **Select several on phones:** long-press a torrent (or tap Select) to tick more, then resume, pause, recheck or remove them together.
 - **Tracker icons:** looked up automatically, or set your own in Preferences → Tracker icons. Your icons are stored in Deluge, so every device shows them.
 - **Newest first:** the library always opens sorted by date added, newest first, and each phone row shows when it was added. "Date added" is also a sort option.
@@ -61,7 +62,7 @@ Everything else from upstream stays: live transfer status, safe add and remove f
 ## Install
 
 1. Download the `.egg` from the [latest release](https://github.com/PunctualPuffin/deluge-deck-mobile/releases/latest).
-2. **Match the Python tag to your Deluge.** Release eggs are built as `py3.14`, but Deluge only loads eggs whose `pyX.Y` tag matches the Python it runs on. The egg is pure Python, so renaming it is safe. For example, Deluge on Python 3.12 needs `DelugeDeck-1.1.13-py3.12.egg`. `deluged --version` shows which Python your Deluge uses.
+2. **Match the Python tag to your Deluge.** Release eggs are built as `py3.14`, but Deluge only loads eggs whose `pyX.Y` tag matches the Python it runs on. The egg is pure Python, so renaming it is safe. For example, Deluge on Python 3.12 needs `DelugeDeck-1.1.15-py3.12.egg`. `deluged --version` shows which Python your Deluge uses.
 3. In Deluge, open **Preferences → Plugins → Install Plugin**, pick the egg, and enable **DelugeDeck**. Restart Deluge when replacing an older version, because Deluge caches plugin code.
 4. Open your usual Deluge Web address. Deck uses Deluge Web's existing host, port, password and TLS settings.
 

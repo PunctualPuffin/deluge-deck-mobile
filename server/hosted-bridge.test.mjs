@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { authenticateAndConnectHosted, connectHostedDaemon, createRequestGate, formatBytes, normalizeTorrentFiles, serializeRpcRequest } from './hosted-contracts.mjs';
+import { authenticateAndConnectHosted, connectHostedDaemon, createRequestGate, filePercentLabel, formatBytes, normalizeTorrentFiles, serializeRpcRequest } from './hosted-contracts.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -155,8 +155,11 @@ test('a hosted login discovers and connects an available Deluge host before dash
 });
 
 test('normalizes Deluge 2.1 nested files and invalidates obsolete detail requests', () => {
-  const rows = normalizeTorrentFiles({ type: 'dir', path: 'release', contents: [{ type: 'file', path: 'readme.txt', size: 12, progress: 100 }, { type: 'dir', path: 'video', contents: [{ type: 'file', path: 'episode.mkv', size: 42, progress: 25 }] }] });
+  // Deluge sends file progress as a fraction (0–1), not a percentage.
+  const rows = normalizeTorrentFiles({ type: 'dir', path: 'release', contents: [{ type: 'file', path: 'readme.txt', size: 12, progress: 1 }, { type: 'dir', path: 'video', contents: [{ type: 'file', path: 'episode.mkv', size: 42, progress: 0.255 }] }] });
   assert.deepEqual(rows.map((row) => row.path), ['release/readme.txt', 'release/video/episode.mkv']);
+  assert.deepEqual(rows.map((row) => row.percent), [100, 25.5]);
+  assert.deepEqual([filePercentLabel(100), filePercentLabel(25.5), filePercentLabel(99.96), filePercentLabel(0)], ['100%', '25%', '99%', '0%']);
   const gate = createRequestGate(); const first = gate.begin(); const second = gate.begin();
   assert.equal(gate.isCurrent(first), false); assert.equal(gate.isCurrent(second), true); gate.cancel(); assert.equal(gate.isCurrent(second), false);
 });
