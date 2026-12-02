@@ -1,3 +1,16 @@
+## 1.1.19 — fixes ported from upstream
+
+Ported from upstream Deluge Deck 1.0.106–1.0.117, adapted to this fork.
+
+- Desktop: the details pane stays on the tab you picked (Files, Peers…) when you click another torrent. It goes back to Overview when you close the pane.
+- An infinite share ratio shows ∞. Deluge reports it as -1 for torrents that never downloaded anything, and Deck showed "—" on desktop and hid it on phone rows. ETAs longer than 100 days show as days and hours (Deluge reports up to a year) instead of "—".
+- Sorting: names sort naturally ("Part 2" before "Part 10"), and torrents with no ETA, ratio or swarm count go last in either direction. A live speed update no longer re-sorts the whole library.
+- Search matches every word in any order across the name, tracker and hash, and `state:seeding` or `path:/media` (quote values with spaces) narrow it. Accented names match however they were typed.
+- Changing a filter or the search keeps the selected torrents that are still listed, instead of clearing the selection. Hidden ones drop out, so bulk actions only reach torrents you can see.
+- File priorities start from what Deluge has now, so a change made from another client in the meantime is kept, and Deck shows what Deluge actually stored afterwards. Deluge silently ignores a list that doesn't cover every file (torrents with padding files could hit this); that is now reported instead of looking saved.
+- If the session check fails because of the network or a proxy (a phone waking up, Deluge restarting), Deck offers Try again instead of the sign-in form, and retries by itself when you're back online or reopen the app. The library also refreshes as soon as the device is back online.
+- Speed history recorded by the plugin: a partly recorded minute no longer skews the chart, samples Deluge doesn't report leave a gap instead of a zero, and the history recovers if the server's clock jumps backwards.
+
 ## 1.1.18 — one-row table header
 
 - Desktop: the column chooser (☰) moved into the table header, above the rows' ⋯ buttons. The strip it had above the header is gone, so the list gains a row.
