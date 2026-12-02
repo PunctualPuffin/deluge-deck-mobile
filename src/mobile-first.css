@@ -397,29 +397,28 @@ html.deluge-deck-hosted #deluge-deck-root { background:#0d1014; overscroll-behav
 :root[data-theme="darkhand"][data-theme] body .deck-status-rail .status-rate.up svg { color:var(--violet); }
 
 /* Desktop dashboard fits the window: the page itself no longer scrolls. The
-   table scrolls inside whatever height the details pane leaves it (short
-   libraries still end at their last row), and the pane is capped so it can
-   never push the table off screen; its own content scrolls instead. */
+   details pane docks to the bottom (or the right) at a steady height you can
+   drag; the table fills the rest and scrolls inside it. The pane only gives
+   up height when the window is too small to keep 160px of table. */
 :root[data-theme="darkhand"][data-theme] body .app-shell.dh-desktop { height:100dvh!important; min-height:0!important; overflow:hidden!important; }
 :root[data-theme="darkhand"][data-theme] body .dh-desktop .main-content { min-height:0!important; }
 :root[data-theme="darkhand"][data-theme] body .dh-desktop .workspace { flex:1 1 auto!important; min-height:0!important; }
 :root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-panels { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; gap:16px; }
 :root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-panels>.table-shell {
-  /* Gives up space first (shrink weight is basis × factor), down to 160px. */
-  flex:0 1000 auto!important; height:auto!important; min-height:160px!important; max-height:none!important; overflow:auto!important;
+  flex:1 1 0!important; height:auto!important; min-height:160px!important; max-height:none!important; overflow:auto!important;
 }
 :root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-panels>.dh-details-card {
-  /* Shrinks only once the table is down to its minimum; its content scrolls. */
-  flex:0 1 auto; display:flex; flex-direction:column; min-height:120px; max-height:none!important;
+  flex:0 1 auto; display:flex; flex-direction:column; height:var(--dh-details-height,42vh)!important; min-height:120px; max-height:none!important;
 }
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-panels>.dh-details-card.dh-collapsed { height:auto!important; min-height:0; }
 :root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-panels>.dh-details-card:not(.dh-collapsed) .dh-details-scroll {
   flex:1 1 auto; min-height:0; height:auto; max-height:none; overflow:auto;
 }
 @media (min-width:1101px) {
   /* Details beside the table: one row, both as tall as the window allows. */
   :root[data-theme="darkhand"][data-theme] body .dh-desktop.dh-details-right .dh-panels { display:grid; grid-template-rows:minmax(0,1fr); }
-  :root[data-theme="darkhand"][data-theme] body .dh-desktop.dh-details-right .dh-panels>.table-shell { grid-row:1; align-self:start; max-height:100%!important; }
-  :root[data-theme="darkhand"][data-theme] body .dh-desktop.dh-details-right .dh-panels>.dh-details-card { grid-row:1; height:auto; max-height:none!important; }
+  :root[data-theme="darkhand"][data-theme] body .dh-desktop.dh-details-right .dh-panels>.table-shell { grid-row:1; align-self:stretch; max-height:100%!important; }
+  :root[data-theme="darkhand"][data-theme] body .dh-desktop.dh-details-right .dh-panels>.dh-details-card { grid-row:1; height:auto!important; max-height:none!important; }
 }
 /* Narrow details pane (beside the table): give the names room. Size moves
    into the name's tooltip; progress and priority get slimmer. */
@@ -436,3 +435,25 @@ html.deluge-deck-hosted #deluge-deck-root { background:#0d1014; overscroll-behav
   :root[data-theme="darkhand"][data-theme] body .files-name { gap:4px; padding-left:calc(var(--files-depth,0) * 12px); }
   :root[data-theme="darkhand"][data-theme] body .files-priority { padding:0 16px 0 6px; }
 }
+
+/* Desktop details pane header: one slim row. Tabs on the left (the table row
+   already names the torrent), close and the collapse arrow on the right. It
+   stays put while the pane's content scrolls. */
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-pane-bar {
+  position:sticky; top:0; z-index:2; display:flex; align-items:center; gap:6px;
+  min-height:36px; padding:0 42px 0 8px; background:var(--surface); border-bottom:1px solid var(--line);
+}
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-pane-bar .drawer-tabs { flex:1 1 auto; min-width:0; min-height:0; padding:0!important; border:0!important; overflow-x:auto; }
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-pane-close { flex:none; width:28px; height:28px; min-width:0; min-height:0; padding:0; display:grid; place-items:center; }
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-pane-title { margin:0 4px; font-size:12px; font-weight:650; color:var(--text); }
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-session-pane .dh-session-hint { font-size:11.5px; }
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-details-card .dh-details-toggle {
+  position:absolute; z-index:3; top:4px; right:8px; display:grid; place-items:center;
+  width:28px; height:28px; padding:0; margin:0; border:0; border-radius:7px;
+  color:var(--muted); background:transparent; writing-mode:horizontal-tb;
+}
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-details-card .dh-details-toggle:hover { color:var(--text); background:var(--surface-3); }
+/* Collapsed: a slim bar on the footer (or a slim column on the right) with just the arrow. */
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-details-card.dh-collapsed { padding:2px; }
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-details-card.dh-collapsed .dh-details-toggle { position:static; margin:0 auto; }
+:root[data-theme="darkhand"][data-theme] body .dh-desktop .dh-pane-bar .drawer-tabs button[aria-selected="true"] { color:var(--text); box-shadow:inset 0 -2px var(--cyan); }

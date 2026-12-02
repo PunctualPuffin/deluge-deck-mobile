@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, Activity, Network, HardDrive, Wifi } from 'lucide-react';
+import { ArrowDown, ArrowUp, Activity, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Network, HardDrive, Wifi } from 'lucide-react';
 import { rpc } from './api.js';
 import { createPoller } from '../../server/polling.mjs';
 import { storage } from './storage.js';
@@ -129,13 +129,22 @@ export function DarkhandDetails({ layout, setLayout, torrentHash, children }) {
     if (vertical) setAutoFit(false);
     setLayout(current => ({ ...current, [vertical ? 'height' : 'width']: Math.max(vertical ? 140 : 320, Math.min(vertical ? 600 : 720, Math.round(value))) }));
   };
+  // Just an arrow: it points the way the pane will move.
+  const ToggleIcon = vertical ? (layout.collapsed ? ChevronUp : ChevronDown) : (layout.collapsed ? ChevronLeft : ChevronRight);
+  const toggleLabel = torrentHash ? (layout.collapsed ? 'Open torrent details' : 'Collapse torrent details') : (layout.collapsed ? 'Show session stats' : 'Hide session stats');
   return <section ref={panel} className={`dh-details-card ${layout.collapsed ? 'dh-collapsed' : ''} ${vertical && autoFit ? 'dh-auto-fit' : ''}`} aria-label="Torrent details panel">
     {!layout.collapsed && <div className="dh-details-resize" role="separator" aria-label="Resize torrent details" aria-orientation={vertical ? 'horizontal' : 'vertical'} aria-valuemin={vertical ? 140 : 320} aria-valuemax={vertical ? Math.max(600, panelSize) : 720} aria-valuenow={panelSize || (vertical ? layout.height || 250 : layout.width || 400)} tabIndex="0"
       onPointerDown={e => { if (e.button !== 0) return; e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); const r = panel.current.getBoundingClientRect(); drag.current = { x: e.clientX, y: e.clientY, size: vertical ? r.height : r.width }; }}
       onPointerMove={e => { if (drag.current) resize(drag.current.size - (vertical ? e.clientY - drag.current.y : e.clientX - drag.current.x)); }}
       onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}
       onKeyDown={e => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) { e.preventDefault(); const r = panel.current.getBoundingClientRect(); resize((vertical ? r.height : r.width) + (['ArrowUp', 'ArrowLeft'].includes(e.key) ? 20 : -20)); } }} />}
-    <button className="dh-details-toggle" aria-expanded={!layout.collapsed} onClick={() => { setAutoFit(true); setLayout(current => ({ ...current, collapsed: !current.collapsed })); }}>{torrentHash ? (layout.collapsed ? 'Open torrent details' : 'Collapse torrent details') : (layout.collapsed ? 'Show session stats' : 'Hide session stats')}</button>
+    <button
+      className="dh-details-toggle"
+      aria-expanded={!layout.collapsed}
+      aria-label={toggleLabel}
+      title={toggleLabel}
+      onClick={() => { setAutoFit(true); setLayout(current => ({ ...current, collapsed: !current.collapsed })); }}
+    ><ToggleIcon size={16} /></button>
     {!layout.collapsed && <div className="dh-details-scroll">{children}</div>}
   </section>;
 }

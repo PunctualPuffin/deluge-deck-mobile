@@ -2788,8 +2788,8 @@ function FilesTable({ files, selected, setSelected, onPriority, onFolderPriority
 function SessionPane({ children }) {
   return (
     <section className="detail-drawer dh-inline-details dh-session-pane" aria-label="Session statistics">
-      <div className="drawer-head">
-        <h2>Session</h2>
+      <div className="dh-pane-bar">
+        <h2 className="dh-pane-title">Session</h2>
         <span className="dh-session-hint">Select a torrent to see its details</span>
       </div>
       <div className="drawer-content dh-session-content">{children}</div>
@@ -3006,7 +3006,9 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
         role={inline ? 'region' : 'dialog'}
         aria-modal={inline ? undefined : true}
       >
-        <div className="drawer-head">
+        {/* On desktop the table row already names the torrent, so the pane
+            starts with its tabs; the close button joins them. */}
+        {!inline && <div className="drawer-head">
           <h2>{torrent.name}</h2>
           <button
             className="icon-button"
@@ -3015,8 +3017,9 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
           >
             <X size={18} />
           </button>
-        </div>
-        <div className="drawer-tabs" role="tablist">
+        </div>}
+        <div className={inline ? 'dh-pane-bar' : undefined} style={inline ? undefined : { display: 'contents' }}>
+        <div className="drawer-tabs" role="tablist" aria-label={inline ? `Details for ${torrent.name}` : undefined}>
           {tabs.map((name) => (
             <button
               key={name}
@@ -3037,6 +3040,12 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
               {name}
             </button>
           ))}
+        </div>
+        {inline && (
+          <button className="icon-button dh-pane-close" onClick={onClose} aria-label="Close details" title="Close details">
+            <X size={15} />
+          </button>
+        )}
         </div>
         {tab === 'overview' ? (
           <div
@@ -3383,7 +3392,7 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
             )}
           </div>
         )}
-        <div className="drawer-footer">
+        {!inline && <div className="drawer-footer">
           <button
             className="secondary-button"
             onClick={() =>
@@ -3392,7 +3401,7 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
           >
             {torrent.state === 'Paused' ? 'Resume' : 'Pause'}
           </button>
-        </div>
+        </div>}
       </aside>
     </>
   );
@@ -5680,7 +5689,7 @@ function App() {
     <TrackerIconsContext.Provider value={trackerIconsContext}>
     <div
       className={`app-shell dh-dashboard ${mobileLayout ? 'dh-stats-below' : 'dh-desktop'} dh-details-${darkhandLayout.details} ${darkhandLayout.collapsed ? 'dh-details-collapsed' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}
-      style={{ '--dh-details-width': `${darkhandLayout.width || 400}px`, '--dh-details-height': darkhandLayout.height ? `${darkhandLayout.height}px` : '30vh' }}
+      style={{ '--dh-details-width': `${darkhandLayout.width || 400}px`, '--dh-details-height': darkhandLayout.height ? `${darkhandLayout.height}px` : '42vh' }}
       onContextMenuCapture={(event) => {
         event.preventDefault();
         event.stopPropagation();

@@ -1037,7 +1037,20 @@ test('the desktop dashboard fits the window: the table gives up space first, the
   assert.match(ui, /\$\{mobileLayout \? 'dh-stats-below' : 'dh-desktop'\}/);
   assert.match(css, /\.app-shell\.dh-desktop \{ height:100dvh!important; min-height:0!important; overflow:hidden!important; \}/);
   assert.match(css, /\.dh-desktop \.dh-panels \{ display:flex; flex-direction:column; flex:1 1 auto; min-height:0; gap:16px; \}/);
-  assert.match(css, /flex:0 1000 auto!important; height:auto!important; min-height:160px!important;/, 'table shrinks first, to 160px');
-  assert.match(css, /\.dh-desktop \.dh-panels>\.dh-details-card \{[^}]*flex:0 1 auto; display:flex; flex-direction:column; min-height:120px;/);
+  assert.match(css, /flex:1 1 0!important; height:auto!important; min-height:160px!important;/, 'the table fills what the pane leaves, never under 160px');
+  assert.match(css, /\.dh-desktop \.dh-panels>\.dh-details-card \{[^}]*flex:0 1 auto; display:flex; flex-direction:column; height:var\(--dh-details-height,42vh\)!important; min-height:120px;/, 'docked at a steady height');
+  assert.match(css, /\.dh-desktop \.dh-panels>\.dh-details-card\.dh-collapsed \{ height:auto!important; min-height:0; \}/);
   assert.match(css, /@container \(max-width:640px\) \{[^@]*\.files-bar \{ display:none; \}/, 'narrow pane drops the bar, keeps the name');
+});
+
+test('the desktop details pane is one slim row: tabs, close and an arrow; no name or Pause', async () => {
+  const ui = await source();
+  const darkhand = await readFile(path.join(root, 'src/app/Darkhand.jsx'), 'utf8');
+  assert.match(ui, /\{!inline && <div className="drawer-head">\s*<h2>\{torrent\.name\}<\/h2>/, 'the name header is phone-only');
+  assert.match(ui, /\{!inline && <div className="drawer-footer">/, 'Pause is phone-only');
+  assert.match(ui, /<button className="icon-button dh-pane-close" onClick=\{onClose\} aria-label="Close details"/);
+  assert.match(darkhand, /const ToggleIcon = vertical \? \(layout\.collapsed \? ChevronUp : ChevronDown\) : \(layout\.collapsed \? ChevronLeft : ChevronRight\);/);
+  assert.match(darkhand, /aria-label=\{toggleLabel\}\s*title=\{toggleLabel\}/);
+  assert.match(darkhand, /><ToggleIcon size=\{16\} \/><\/button>/, 'just an arrow');
+  assert.match(ui, /'--dh-details-height': darkhandLayout\.height \? `\$\{darkhandLayout\.height\}px` : '42vh'/);
 });
