@@ -1,3 +1,9 @@
+## 1.1.16 — details pane docked to the bottom, slimmer
+
+- Desktop: the details pane docks to the bottom of the window (or the right edge) at a steady height you can drag, and the torrent table fills the space above it. The pane no longer changes height between tabs.
+- Desktop: the pane collapses to a slim bar on the footer (or a slim column on the right) with just an arrow, and expands again from it.
+- Desktop: the pane's header is one row: the tabs, a close button and the collapse arrow. The torrent's name is no longer repeated (its row in the table is highlighted), and the Pause button is gone (the row menu and selection bar pause and resume). Phones keep both in their details sheet.
+
 ## 1.1.15 — a desktop details pane that fits, files as a table
 
 - Fix: file progress always read 1% (or 0%). Deluge reports each file's progress as a fraction from 0 to 1, and Deck showed that number as a percentage. The demo data and its test used percentages too, which hid it.
