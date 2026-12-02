@@ -98,6 +98,14 @@ try {
   await shot(page, 'desktop-details');
   await page.close();
 
+  // Right-click a torrent for its menu.
+  page = await open(desktop);
+  const rowBox = await page.locator('tbody tr', { hasText: 'Sintel' }).boundingBox();
+  await page.mouse.click(rowBox.x + rowBox.width * 0.42, rowBox.y + rowBox.height / 2, { button: 'right' });
+  await page.locator('.context-menu').waitFor();
+  await shot(page, 'desktop-menu');
+  await page.close();
+
   page = await open(desktop);
   await page.locator('button[aria-label="Add torrent"]:visible').first().click();
   await page.getByRole('dialog').waitFor();

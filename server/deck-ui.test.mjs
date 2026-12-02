@@ -1069,3 +1069,16 @@ test('desktop rows open the torrent menu on right-click, for the selection when 
   assert.match(ui, /if \(event\.target instanceof Element && event\.target\.closest\('input:not\(\[type=checkbox\]\):not\(\[type=radio\]\), textarea, \[contenteditable="true"\], a\[href\]'\)\) return;\s*event\.preventDefault\(\);/, 'text fields and links keep the browser menu');
   assert.doesNotMatch(ui.slice(ui.indexOf('onContextMenuCapture'), ui.indexOf('onDragOver')), /stopPropagation/, 'rows still receive the event');
 });
+
+test('the desktop table header is one row: column chooser above the ⋯ column, checkboxes aligned', async () => {
+  const ui = await source();
+  const [css, sizing, fit] = await Promise.all(['src/mobile-first.css', 'src/themes/sizing.css', 'src/fit-columns.css'].map((file) => readFile(path.join(root, file), 'utf8')));
+  const tools = ui.slice(ui.indexOf('<div className="table-tools">'), ui.indexOf('<table', ui.indexOf('<div className="table-tools">')));
+  assert.doesNotMatch(tools, /column-menu-trigger/, 'no strip of its own');
+  assert.match(ui, /<th className="column-menu-cell">\s*<button\s+className="column-menu-trigger"/);
+  assert.match(css, /\.table-shell > \.table-tools \{ height:0!important;/);
+  assert.match(sizing, /\.table-shell \.check-cell \{ width:34px!important; min-width:34px!important; max-width:34px!important; padding-left:0!important; padding-right:0!important; text-align:center!important; \}/);
+  assert.match(sizing, /\.table-shell \.check-cell input\[type="checkbox"\] \{ margin:0!important;/);
+  assert.match(fit, /thead \.check-cell \{\s*width:34px!important;/);
+  assert.match(ui, /const TABLE_FIXED_CHROME_WIDTH = 86;\s*const COMPACT_TABLE_FIXED_CHROME_WIDTH = 70;/, 'the column fitter reserves the wider checkbox column');
+});

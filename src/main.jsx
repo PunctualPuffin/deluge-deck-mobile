@@ -1635,8 +1635,9 @@ const MAX_COLUMN_WIDTHS = {
   queue: 92,
   uploaded: 160,
 };
-const TABLE_FIXED_CHROME_WIDTH = 75;
-const COMPACT_TABLE_FIXED_CHROME_WIDTH = 59;
+// Checkbox column (34px) plus the ⋯ column (52px, 36px when compact).
+const TABLE_FIXED_CHROME_WIDTH = 86;
+const COMPACT_TABLE_FIXED_CHROME_WIDTH = 70;
 const TABLE_COLUMN_FLOORS = {
   name: 120,
   state: 98,
@@ -2268,15 +2269,6 @@ function TorrentTable({
           Sorted by {sortLabel},{' '}
           {sort.direction === 1 ? 'ascending' : 'descending'}
         </span>
-        <button
-          className="column-menu-trigger"
-          onClick={toggleColumnMenu}
-          aria-expanded={columnMenuOpen}
-          aria-label="Choose visible columns"
-          title="Choose visible columns"
-        >
-          <Menu size={17} />
-        </button>
         {columnMenuOpen && (
           <ColumnChooser
             columns={columnOrder
@@ -2406,7 +2398,19 @@ function TorrentTable({
               </th>
               );
             })}
-            <th />
+            {/* The column chooser sits above the rows' ⋯ buttons, so it no
+                longer needs a strip of its own above the header. */}
+            <th className="column-menu-cell">
+              <button
+                className="column-menu-trigger"
+                onClick={toggleColumnMenu}
+                aria-expanded={columnMenuOpen}
+                aria-label="Choose visible columns"
+                title="Choose visible columns"
+              >
+                <Menu size={16} />
+              </button>
+            </th>
           </tr>
         </thead>
         <tbody ref={bodyRef}>

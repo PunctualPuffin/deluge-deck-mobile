@@ -35,12 +35,20 @@ Taken from the built-in demo, which uses made-up and openly licensed torrents.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/desktop-add.png" alt="Adding a torrent by URL on desktop" width="420"></td>
     <td align="center"><img src="docs/screenshots/desktop-details.png" alt="A torrent's files on desktop: a table with folders, size, progress and priority" width="420"></td>
+    <td align="center"><img src="docs/screenshots/desktop-menu.png" alt="Right-clicking a torrent on desktop: pause, force recheck, move storage, rename, queue position and remove" width="420"></td>
+  </tr>
+  <tr>
+    <td align="center">A torrent's files</td>
+    <td align="center">Right-click a torrent</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/desktop-add.png" alt="Adding a torrent by URL on desktop" width="420"></td>
+    <td></td>
   </tr>
   <tr>
     <td align="center">Add a torrent</td>
-    <td align="center">A torrent's files</td>
+    <td></td>
   </tr>
 </table>
 
@@ -63,7 +71,7 @@ Everything else from upstream stays: live transfer status, safe add and remove f
 ## Install
 
 1. Download the `.egg` from the [latest release](https://github.com/PunctualPuffin/deluge-deck-mobile/releases/latest).
-2. **Match the Python tag to your Deluge.** Release eggs are built as `py3.14`, but Deluge only loads eggs whose `pyX.Y` tag matches the Python it runs on. The egg is pure Python, so renaming it is safe. For example, Deluge on Python 3.12 needs `DelugeDeck-1.1.17-py3.12.egg`. `deluged --version` shows which Python your Deluge uses.
+2. **Match the Python tag to your Deluge.** Release eggs are built as `py3.14`, but Deluge only loads eggs whose `pyX.Y` tag matches the Python it runs on. The egg is pure Python, so renaming it is safe. For example, Deluge on Python 3.12 needs `DelugeDeck-1.1.18-py3.12.egg`. `deluged --version` shows which Python your Deluge uses.
 3. In Deluge, open **Preferences → Plugins → Install Plugin**, pick the egg, and enable **DelugeDeck**. Restart Deluge when replacing an older version, because Deluge caches plugin code.
 4. Open your usual Deluge Web address. Deck uses Deluge Web's existing host, port, password and TLS settings.
 

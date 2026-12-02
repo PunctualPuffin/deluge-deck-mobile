@@ -27,7 +27,7 @@
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table .name-content > :not(.torrent-name) { flex-shrink:0; }
 /* Match the fixed-width controls to the space reserved by the column fitter. */
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table:not(.column-measure-table) thead .check-cell {
-  width:23px!important;
+  width:34px!important;
 }
 :root[data-theme][data-theme] body .table-shell table.auto-sized-table:not(.column-measure-table) thead th:last-child {
   width:52px!important;
