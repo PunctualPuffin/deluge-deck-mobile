@@ -1876,6 +1876,7 @@ function TorrentTable({
   setSelecting,
   onOpen,
   onMenu,
+  menuHash,
   loading,
   onAdd,
 }) {
@@ -2431,14 +2432,33 @@ function TorrentTable({
                   key={torrent.hash}
                   data-virtual-index={index}
                   data-virtual-hash={torrent.hash}
-                  className={selected.has(torrent.hash) ? 'selected' : ''}
+                  className={`${selected.has(torrent.hash) ? 'selected' : ''}${menuHash === torrent.hash ? ' context-open' : ''}`}
                   onClick={(event) => {
                     if (event.target.closest('button,input,select,a')) return;
                     event.currentTarget.querySelector('.torrent-open')?.focus({ preventScroll: true });
                     onOpen(torrent);
                   }}
+                  onContextMenu={(event) => {
+                    // Right-click opens the torrent menu at the pointer. A
+                    // context menu from the keyboard reports no pointer
+                    // position, so it opens under the row instead.
+                    event.preventDefault();
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const keyboard = !Number.isFinite(event.clientX) || (event.clientX === 0 && event.clientY === 0);
+                    onMenu(torrent, event, keyboard ? { x: rect.left + 48, y: rect.bottom } : { x: event.clientX, y: event.clientY });
+                  }}
                   aria-rowindex={index + 2}
-                  onKeyDown={event => rows.tabAcrossBoundary(event, index, 'button.row-menu', 'input')}
+                  onKeyDown={(event) => {
+                    // Shift+F10 and the menu key, on every platform (macOS
+                    // browsers do not turn them into a contextmenu event).
+                    if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
+                      event.preventDefault();
+                      const rect = event.currentTarget.getBoundingClientRect();
+                      onMenu(torrent, event, { x: rect.left + 48, y: rect.bottom });
+                      return;
+                    }
+                    rows.tabAcrossBoundary(event, index, 'button.row-menu', 'input');
+                  }}
                 >
                   <td className="check-cell">
                     <input
@@ -3516,11 +3536,12 @@ function RemoveModal({ targets, onClose, onRemove, onModalState }) {
     </div>
   );
 }
-function MoveStorageModal({ torrent, onClose, onMoved, onModalState }) {
+function MoveStorageModal({ torrents, onClose, onMoved, onModalState }) {
   const modalRef = useRef(null);
   useModalFocus(modalRef);
+  const many = torrents.length > 1;
   const [destination, setDestination] = useState(
-    torrent.save_path || torrent.download_location || '',
+    torrents[0]?.save_path || torrents[0]?.download_location || '',
   );
   const [busy, setBusy] = useState(false);
   useDialogDismiss(onClose, modalRef, Boolean(busy));
@@ -3543,11 +3564,11 @@ function MoveStorageModal({ torrent, onClose, onMoved, onModalState }) {
     setBusy(true);
     setError('');
     try {
-      await rpc('core.move_storage', [[torrent.hash], path]);
+      await rpc('core.move_storage', [torrents.map((torrent) => torrent.hash), path]);
       await onMoved();
       onClose();
     } catch (reason) {
-      setError(reason.message || 'Deluge could not move this torrent.');
+      setError(reason.message || (many ? 'Deluge could not move these torrents.' : 'Deluge could not move this torrent.'));
     } finally {
       setBusy(false);
     }
@@ -3586,8 +3607,12 @@ function MoveStorageModal({ torrent, onClose, onMoved, onModalState }) {
               <HardDrive size={23} />
             </div>
             <div>
-              <strong>{torrent.name}</strong>
-              <span>Deluge will move the torrent data on its host.</span>
+              <strong>{many ? `${torrents.length} torrents` : torrents[0]?.name}</strong>
+              <span>
+                {many
+                  ? `${torrents.slice(0, 3).map((torrent) => torrent.name).join(', ')}${torrents.length > 3 ? ` and ${torrents.length - 3} more` : ''}. Deluge will move their data on its host.`
+                  : 'Deluge will move the torrent data on its host.'}
+              </span>
             </div>
             <label>
               <span>Destination folder</span>
@@ -4530,7 +4555,7 @@ function AddModal({
   if (initialFiles?.kind === 'move')
     return (
       <MoveStorageModal
-        torrent={initialFiles.torrent}
+        torrents={initialFiles.torrents || [initialFiles.torrent]}
         onClose={onClose}
         onModalState={onModalState}
         onMoved={onAdded}
@@ -5294,10 +5319,56 @@ function App() {
   const menuRef = useRef(null);
   const menuTrigger = useRef(null);
   const menuHash = menuTorrent?.hash;
+  // Hashes the open menu acts on: its torrent, or the whole selection when a
+  // right-click lands on one of several selected rows.
+  const [menuTargets, setMenuTargets] = useState([]);
+  const menuPoint = useRef(null);
+  const menuAnchor = useRef(null);
+  const openTorrentMenu = (torrent, event, point = null) => {
+    const width = 200;
+    menuPoint.current = point;
+    menuAnchor.current = null;
+    menuViaKeyboard.current = event.type === 'keydown'
+      || (event.type === 'click' && event.detail === 0)
+      || (event.type === 'contextmenu' && !(event.clientX || event.clientY));
+    if (point) {
+      menuTrigger.current = event.currentTarget.querySelector?.('.torrent-open') || event.currentTarget;
+      setMenuPosition({ top: point.y, left: Math.max(12, Math.min(window.innerWidth - width - 12, point.x)) });
+      setMenuTargets(selected.has(torrent.hash) && selected.size > 1 ? [...selected] : [torrent.hash]);
+      setMenuTorrent(torrent);
+      return;
+    }
+    menuTrigger.current = event.currentTarget;
+    const rect = event.currentTarget.getBoundingClientRect();
+    menuAnchor.current = { top: rect.top, bottom: rect.bottom };
+    setMenuPosition({
+      top: rect.bottom + 8,
+      left: Math.max(12, Math.min(window.innerWidth - width - 12, rect.right - width)),
+    });
+    setMenuTargets([torrent.hash]);
+    setMenuTorrent(menuTorrent?.hash === torrent.hash ? null : torrent);
+  };
+  // Once rendered, the menu is measured: it flips above the pointer (or above
+  // its ⋯ button) when it would run off the bottom of the window.
+  useLayoutEffect(() => {
+    const point = menuPoint.current;
+    const anchor = menuAnchor.current;
+    const menu = menuRef.current;
+    if (!menuTorrent || (!point && !anchor) || !menu || mobileLayout) return;
+    // Layout height: the opening animation briefly scales the menu.
+    const height = menu.offsetHeight;
+    // Below the pointer or button if it fits, else above it, else as low as the window allows.
+    const place = (below, above) => (below + height <= window.innerHeight - 12 ? below : above >= 12 ? above : Math.max(12, window.innerHeight - 12 - height));
+    const top = point ? place(point.y, point.y - height) : place(anchor.bottom + 8, anchor.top - 8 - height);
+    setMenuPosition((current) => (current && Math.abs(current.top - top) < 1 ? current : { ...current, top }));
+  }, [menuTorrent, menuTargets]);
+  // Focus moves into the menu either way; the focus ring only shows when the
+  // menu was opened from the keyboard.
+  const menuViaKeyboard = useRef(false);
   useLayoutEffect(() => {
     if (!menuHash) return;
     const trigger = menuTrigger.current;
-    menuRef.current?.querySelector('button')?.focus({ preventScroll: true });
+    menuRef.current?.querySelector('button')?.focus({ preventScroll: true, focusVisible: menuViaKeyboard.current });
     return () => {
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
@@ -5691,8 +5762,10 @@ function App() {
       className={`app-shell dh-dashboard ${mobileLayout ? 'dh-stats-below' : 'dh-desktop'} dh-details-${darkhandLayout.details} ${darkhandLayout.collapsed ? 'dh-details-collapsed' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}
       style={{ '--dh-details-width': `${darkhandLayout.width || 400}px`, '--dh-details-height': darkhandLayout.height ? `${darkhandLayout.height}px` : '42vh' }}
       onContextMenuCapture={(event) => {
+        // Text fields and links keep the browser's own menu (paste, open link).
+        // Elsewhere the browser menu stays off; torrent rows open Deck's menu.
+        if (event.target instanceof Element && event.target.closest('input:not([type=checkbox]):not([type=radio]), textarea, [contenteditable="true"], a[href]')) return;
         event.preventDefault();
-        event.stopPropagation();
       }}
       onDragOver={(event) => {
         if (Array.from(event.dataTransfer?.types || []).includes('Files'))
@@ -5807,24 +5880,8 @@ function App() {
               selecting={selecting}
               setSelecting={setSelecting}
               onOpen={openDetails}
-              onMenu={(torrent, event) => {
-                menuTrigger.current = event.currentTarget;
-                const rect = event.currentTarget.getBoundingClientRect();
-                const width = 224;
-                const height = 420;
-                const left = Math.max(
-                  12,
-                  Math.min(window.innerWidth - width - 12, rect.right - width),
-                );
-                const top = Math.max(
-                  12,
-                  Math.min(window.innerHeight - height - 12, rect.bottom + 8),
-                );
-                setMenuPosition({ top, left });
-                setMenuTorrent(
-                  menuTorrent?.hash === torrent.hash ? null : torrent,
-                );
-              }}
+              onMenu={openTorrentMenu}
+              menuHash={menuTorrent?.hash}
               loading={loading}
               onAdd={() => setAddFiles([])}
             />
@@ -5911,54 +5968,64 @@ function App() {
           onAction={(action) => act(action, [detail.hash])}
         />
       )}
-      {menuTorrent && viewportOverlay(
+      {menuTorrent && (() => {
+        const targets = menuTargets.length && menuTargets.includes(menuTorrent.hash) ? menuTargets : [menuTorrent.hash];
+        const many = targets.length > 1;
+        const targetTorrents = targets.map((hash) => torrents.find((torrent) => torrent.hash === hash)).filter(Boolean);
+        return viewportOverlay(
         <>
         {mobileLayout && <div className="mobile-menu-backdrop" onClick={() => setMenuTorrent(null)} />}
-        <div ref={menuRef} className="context-menu" role="group" aria-label={`Actions for ${menuTorrent.name}`} style={menuPosition || {}}>
+        <div ref={menuRef} className={`context-menu${mobileLayout ? '' : ' context-menu-compact'}`} role="group" aria-label={many ? `Actions for ${targets.length} selected torrents` : `Actions for ${menuTorrent.name}`} style={menuPosition || {}}>
           {mobileLayout && <button className="mobile-menu-close" onClick={() => setMenuTorrent(null)} aria-label="Close torrent actions"><X size={18} />Close</button>}
-          <strong>{menuTorrent.name}</strong>
-          <button
-            onClick={() => {
-              openDetails(menuTorrent);
-              setMenuTorrent(null);
-            }}
-          >
-            <Info size={15} /> View details
+          <strong>{many ? `${targets.length} selected torrents` : menuTorrent.name}</strong>
+          {!many && (
+            <button
+              onClick={() => {
+                openDetails(menuTorrent);
+                setMenuTorrent(null);
+              }}
+            >
+              <Info size={15} /> View details
+            </button>
+          )}
+          {many ? (
+            <>
+              <button onClick={() => act('resume', targets)}><Play size={15} /> Resume</button>
+              <button onClick={() => act('pause', targets)}><Pause size={15} /> Pause</button>
+            </>
+          ) : (
+            <button onClick={() => act(menuTorrent.state === 'Paused' ? 'resume' : 'pause', targets)}>
+              {menuTorrent.state === 'Paused' ? <Play size={15} /> : <Pause size={15} />}
+              {menuTorrent.state === 'Paused' ? 'Resume' : 'Pause'}
+            </button>
+          )}
+          <button onClick={() => act('recheck', targets)}>
+            <RotateCcw size={15} /> Force recheck
           </button>
           <button
-            onClick={() =>
-              act(menuTorrent.state === 'Paused' ? 'resume' : 'pause', [
-                menuTorrent.hash,
-              ])
-            }
-          >
-            {menuTorrent.state === 'Paused' ? (
-              <Play size={15} />
-            ) : (
-              <Pause size={15} />
-            )}
-            {menuTorrent.state === 'Paused' ? 'Resume' : 'Pause'}
-          </button>
-          <button
             onClick={() => {
-              setAddFiles({ kind: 'move', torrent: menuTorrent });
+              setAddFiles({ kind: 'move', torrents: targetTorrents });
               setMenuTorrent(null);
             }}
           >
             <HardDrive size={15} /> Move storage…
           </button>
-          <button
-            onClick={() => {
-              setAddFiles({ kind: 'rename', torrent: menuTorrent });
-              setMenuTorrent(null);
-            }}
-          >
-            <Pencil size={15} /> Rename…
-          </button>
-          <button onClick={() => copyMagnet(menuTorrent)}>
-            <Magnet size={15} /> Copy magnet link
-          </button>
-          <button onClick={() => act('reannounce', [menuTorrent.hash])}>
+          {!many && (
+            <>
+              <button
+                onClick={() => {
+                  setAddFiles({ kind: 'rename', torrent: menuTorrent });
+                  setMenuTorrent(null);
+                }}
+              >
+                <Pencil size={15} /> Rename…
+              </button>
+              <button onClick={() => copyMagnet(menuTorrent)}>
+                <Magnet size={15} /> Copy magnet link
+              </button>
+            </>
+          )}
+          <button onClick={() => act('reannounce', targets)}>
             <Wifi size={15} /> Reannounce
           </button>
           <hr />
@@ -5967,44 +6034,30 @@ function App() {
             <div
               className="queue-action-grid"
               role="group"
-              aria-label="Move torrent in queue"
+              aria-label={many ? 'Move torrents in queue' : 'Move torrent in queue'}
             >
-              <button
-                onClick={() => act('queueTop', [menuTorrent.hash])}
-                title="Move to top"
-              >
+              <button onClick={() => act('queueTop', targets)} title="Move to top">
                 <ArrowUpFromLine size={14} /> Top
               </button>
-              <button
-                onClick={() => act('queueUp', [menuTorrent.hash])}
-                title="Move up"
-              >
+              <button onClick={() => act('queueUp', targets)} title="Move up">
                 <ArrowUp size={14} /> Up
               </button>
-              <button
-                onClick={() => act('queueDown', [menuTorrent.hash])}
-                title="Move down"
-              >
+              <button onClick={() => act('queueDown', targets)} title="Move down">
                 <ArrowDown size={14} /> Down
               </button>
-              <button
-                onClick={() => act('queueBottom', [menuTorrent.hash])}
-                title="Move to bottom"
-              >
+              <button onClick={() => act('queueBottom', targets)} title="Move to bottom">
                 <ArrowDownToLine size={14} /> Bottom
               </button>
             </div>
           </div>
           <hr />
-          <button
-            className="danger"
-            onClick={() => act('remove', [menuTorrent.hash])}
-          >
+          <button className="danger" onClick={() => act('remove', targets)}>
             <Trash2 size={15} /> Remove…
           </button>
         </div>
         </>
-      )}
+        );
+      })()}
       {celebration && (
         <div className="celebration-toast" role="status" aria-live="polite">
           <Sparkles size={17} />

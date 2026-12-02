@@ -439,9 +439,9 @@ test('torrent row menu exposes all four queue movement controls', async () => {
   const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/styles.css'), 'utf8')]);
   for (const [action, method] of [['queueTop', 'core.queue_top'], ['queueUp', 'core.queue_up'], ['queueDown', 'core.queue_down'], ['queueBottom', 'core.queue_bottom']]) {
     assert.match(ui, new RegExp(`${action}: '${method.replace('.', '\\.')}'`));
-    assert.match(ui, new RegExp(`act\\('${action}', \\[menuTorrent\\.hash\\]\\)`));
+    assert.match(ui, new RegExp(`act\\('${action}', targets\\)`));
   }
-  assert.match(ui, /aria-label="Move torrent in queue"/);
+  assert.match(ui, /aria-label=\{many \? 'Move torrents in queue' : 'Move torrent in queue'\}/);
   assert.match(ui, />\s*Top\s*<\/button>.*>\s*Up\s*<\/button>.*>\s*Down\s*<\/button>.*>\s*Bottom\s*<\/button>/s);
   assert.match(css, /\.queue-action-grid/);
 });
@@ -449,9 +449,10 @@ test('torrent row menu exposes all four queue movement controls', async () => {
 test('torrent row menu opens an in-app move storage dialog', async () => {
   const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/styles.css'), 'utf8')]);
   assert.match(ui, /function MoveStorageModal/);
-  assert.match(ui, /setAddFiles\(\{ kind: 'move', torrent: menuTorrent \}\)/);
+  assert.match(ui, /setAddFiles\(\{ kind: 'move', torrents: targetTorrents \}\)/);
   assert.match(ui, /initialFiles\?\.kind === 'move'/);
-  assert.match(ui, /rpc\('core\.move_storage', \[\[torrent\.hash\], path\]\)/);
+  assert.match(ui, /torrents=\{initialFiles\.torrents \|\| \[initialFiles\.torrent\]\}/);
+  assert.match(ui, /rpc\('core\.move_storage', \[torrents\.map\(\(torrent\) => torrent\.hash\), path\]\)/, 'one call moves every selected torrent');
   assert.match(ui, /Destination folder/);
   assert.match(ui, /Move storage…/);
   assert.match(ui, /aria-label="Close move storage"/);
@@ -1053,4 +1054,18 @@ test('the desktop details pane is one slim row: tabs, close and an arrow; no nam
   assert.match(darkhand, /aria-label=\{toggleLabel\}\s*title=\{toggleLabel\}/);
   assert.match(darkhand, /><ToggleIcon size=\{16\} \/><\/button>/, 'just an arrow');
   assert.match(ui, /'--dh-details-height': darkhandLayout\.height \? `\$\{darkhandLayout\.height\}px` : '42vh'/);
+});
+
+test('desktop rows open the torrent menu on right-click, for the selection when the row is in it', async () => {
+  const ui = await source();
+  assert.match(ui, /onContextMenu=\{\(event\) => \{[\s\S]{0,260}event\.preventDefault\(\);[\s\S]{0,200}const keyboard = !Number\.isFinite\(event\.clientX\) \|\| \(event\.clientX === 0 && event\.clientY === 0\);\s*onMenu\(torrent, event, keyboard \? \{ x: rect\.left \+ 48, y: rect\.bottom \} : \{ x: event\.clientX, y: event\.clientY \}\);/);
+  assert.match(ui, /if \(\(event\.key === 'F10' && event\.shiftKey\) \|\| event\.key === 'ContextMenu'\) \{\s*event\.preventDefault\(\);[\s\S]{0,120}onMenu\(torrent, event, \{ x: rect\.left \+ 48, y: rect\.bottom \}\);/, 'Shift+F10 and the menu key');
+  assert.match(ui, /setMenuTargets\(selected\.has\(torrent\.hash\) && selected\.size > 1 \? \[\.\.\.selected\] : \[torrent\.hash\]\);/, 'right-click on a selected row acts on the selection');
+  assert.match(ui, /setMenuTargets\(\[torrent\.hash\]\);\s*setMenuTorrent\(menuTorrent\?\.hash === torrent\.hash \? null : torrent\);/, 'the row ⋯ button acts on its row only');
+  assert.match(ui, /const place = \(below, above\) => \(below \+ height <= window\.innerHeight - 12 \? below : above >= 12 \? above : Math\.max\(12, window\.innerHeight - 12 - height\)\);\s*const top = point \? place\(point\.y, point\.y - height\) : place\(anchor\.bottom \+ 8, anchor\.top - 8 - height\);/, 'below, else above, else as low as fits');
+  assert.match(ui, /className=\{`context-menu\$\{mobileLayout \? '' : ' context-menu-compact'\}`\}/, 'compact rows on desktop');
+  assert.match(ui, /\{many \? `\$\{targets\.length\} selected torrents` : menuTorrent\.name\}/);
+  assert.match(ui, /<button onClick=\{\(\) => act\('recheck', targets\)\}>\s*<RotateCcw size=\{15\} \/> Force recheck/);
+  assert.match(ui, /if \(event\.target instanceof Element && event\.target\.closest\('input:not\(\[type=checkbox\]\):not\(\[type=radio\]\), textarea, \[contenteditable="true"\], a\[href\]'\)\) return;\s*event\.preventDefault\(\);/, 'text fields and links keep the browser menu');
+  assert.doesNotMatch(ui.slice(ui.indexOf('onContextMenuCapture'), ui.indexOf('onDragOver')), /stopPropagation/, 'rows still receive the event');
 });
