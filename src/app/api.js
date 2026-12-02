@@ -43,19 +43,31 @@ export const api = {
         if (!response.ok) throw new Error('Unable to check your Deluge session.');
         return response.json();
       });
-    const authenticated = await rpc('auth.check_session').catch(() => false);
+    const signedOut = { mode: 'plugin', authenticated: false, connected: false, delugeUrl: window.location.origin };
+    // Only Deluge saying so means signed out. A network blip or a proxy error
+    // (a phone waking up, Deluge restarting) throws so the app can retry
+    // instead of showing the sign-in form.
+    let authenticated;
+    try {
+      authenticated = await rpc('auth.check_session');
+    } catch (error) {
+      if (error.status === 401) return signedOut;
+      throw error;
+    }
+    if (typeof authenticated !== 'boolean') throw new Error('Deluge Web returned an invalid session check.');
+    if (!authenticated) return signedOut;
     // Restoring a valid Web session must also restore its daemon connection.
     // The bridge's background auto-connect can finish after this check; do not
     // mistake that disconnected state for a missing authentication cookie.
-    const connected = authenticated
-      ? await connectHostedDaemon(rpc).catch(() => false)
-      : false;
-    return {
-      mode: 'plugin',
-      authenticated,
-      connected,
-      delugeUrl: window.location.origin,
-    };
+    // A Web login stays valid with every daemon offline.
+    let connected;
+    try {
+      connected = await connectHostedDaemon(rpc);
+    } catch (error) {
+      if (error.status === 401) return signedOut;
+      connected = false;
+    }
+    return { ...signedOut, authenticated: true, connected };
   },
   torrents: async () => {
     const data = await (pluginMode()

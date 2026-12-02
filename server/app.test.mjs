@@ -86,6 +86,22 @@ test('file priority RPC toggles a demo file between wanted and skipped', async (
   assert.equal((await call('core.set_torrent_file_priorities', [hash, [4, 4]])).ok, true);
 });
 
+test('demo file priorities read and write like Deluge’s core status and options', async () => {
+  const hash = 'a7f1c22d8e4b6a1098aa11f232d9e04d5801b8a1';
+  const call = async (method, params) => (await (await fetch(`${base}/api/rpc`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method, params }) })).json()).result;
+  const before = (await call('core.get_torrent_status', [hash, ['file_priorities']])).file_priorities;
+  assert.ok(Array.isArray(before) && before.length > 1);
+  const next = before.map((value, index) => (index === 1 ? 0 : value));
+  await call('core.set_torrent_options', [[hash], { file_priorities: next }]);
+  assert.deepEqual((await call('core.get_torrent_status', [hash, ['file_priorities']])).file_priorities, next);
+  await call('core.set_torrent_options', [[hash], { file_priorities: [4] }]);
+  assert.deepEqual((await call('core.get_torrent_status', [hash, ['file_priorities']])).file_priorities, next, 'a short list is ignored');
+  const status = await call('core.get_torrent_status', [hash, ['files', 'file_priorities']]);
+  assert.equal(status.files.length, next.length);
+  assert.equal(status.files[1].index, 1);
+  await call('core.set_torrent_options', [[hash], { file_priorities: before }]);
+});
+
 test('torrent status provides a copyable magnet URI', async () => {
   const hash = 'a7f1c22d8e4b6a1098aa11f232d9e04d5801b8a1';
   const response = await fetch(`${base}/api/rpc`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ method: 'web.get_torrent_status', params: [hash, ['magnet_uri']] }) });

@@ -54,6 +54,25 @@ test('a valid cookie remains authenticated when all daemon hosts are offline', a
   assert.deepEqual(calls, ['auth.check_session'], 'Expired sessions must still require login');
 });
 
+test('a network blip or proxy error during the session check is not a sign-out', async (t) => {
+  globalThis.window = { __DELUGE_DECK_PLUGIN__: true, location: { origin: 'https://deluge.example' } };
+  globalThis.document = { baseURI: 'https://deluge.example/deck/' };
+  t.after(() => { delete globalThis.window; delete globalThis.document; });
+  let reply = () => { throw new TypeError('Failed to fetch'); };
+  t.mock.method(globalThis, 'fetch', async (_url, options) => reply(JSON.parse(options.body).method));
+  await assert.rejects(api.session(), /Failed to fetch/);
+  reply = () => new Response('Bad gateway', { status: 502 });
+  await assert.rejects(api.session(), /502/);
+  reply = () => Response.json({ result: 'yes' });
+  await assert.rejects(api.session(), /invalid session check/);
+  reply = () => new Response('', { status: 401 });
+  assert.equal((await api.session()).authenticated, false, 'HTTP 401 still means signed out');
+  reply = (method) => Response.json(method === 'auth.check_session' ? { result: true } : { result: null, error: { message: 'Not authenticated', code: 1 } });
+  assert.equal((await api.session()).authenticated, false, 'an expired login while reconnecting means signed out');
+  reply = (method) => (method === 'auth.check_session' ? Response.json({ result: true }) : new Response('', { status: 502 }));
+  assert.deepEqual(await api.session(), { mode: 'plugin', authenticated: true, connected: false, delugeUrl: 'https://deluge.example' }, 'a daemon problem keeps the login');
+});
+
 test('hosted login signs in once and opens the dashboard even with no online daemon', async (t) => {
   globalThis.window = { __DELUGE_DECK_PLUGIN__: true, location: { origin: 'https://deluge.example' } };
   globalThis.document = { baseURI: 'https://deluge.example/deck/' };

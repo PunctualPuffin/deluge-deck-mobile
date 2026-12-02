@@ -486,7 +486,7 @@ test('torrent row menu copies a magnet link with insecure-http fallback', async 
 test('torrent detail files expose skip and download priority toggles', async () => {
   const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/styles.css'), 'utf8')]);
   assert.match(ui, /const setFileWanted = async/);
-  assert.match(ui, /rpc\('core\.set_torrent_file_priorities', \[torrent\.hash, priorities\]\)/);
+  assert.match(ui, /rpc\('core\.set_torrent_options', \[\[torrent\.hash\], \{ file_priorities: priorities \}\]\)/);
   assert.match(ui, /aria-pressed=\{Number\(entry\.file\.priority\) !== 0\}/);
   assert.match(ui, /Number\(entry\.file\.priority\) === 0\s*\? 'Download file'\s*: 'Skip file'/);
   assert.match(ui, /Skipped/);
@@ -496,7 +496,7 @@ test('torrent detail files expose skip and download priority toggles', async () 
 
 test('torrent detail files expose low normal and high priority choices', async () => {
   const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/styles.css'), 'utf8')]);
-  assert.match(ui, /const setFilePriority = async/);
+  assert.match(ui, /const setFilePriority = \(position, priority\) =>/);
   assert.match(ui, /value="1">Low/);
   assert.match(ui, /value="4">Normal/);
   assert.match(ui, /value="7">High/);
@@ -509,8 +509,8 @@ test('torrent detail files support multi-select with clear selection', async () 
   assert.match(ui, /const \[selectedFiles, setSelectedFiles\] = useState\(new Set\(\)\)/);
   assert.match(ui, /const toggleFileSelection = \(position\)/);
   assert.match(ui, /const setSelectedPriority = async/);
+  assert.match(ui, /saveFilePriorities\(\[\.\.\.selectedFiles\], priority, 'selection'/);
   assert.match(ui, /Priority for selected files/);
-  assert.match(ui, /selectedFiles\.has\(index\)/);
   assert.match(ui, /selectedFiles\.has\(entry\.index\)/);
   assert.match(ui, /Clear selection/);
   assert.match(css, /\.files-selection-bar/);
@@ -520,7 +520,7 @@ test('torrent detail files support multi-select with clear selection', async () 
 test('torrent detail files expose a folder skip and download action', async () => {
   const [ui, css] = await Promise.all([source(), readFile(path.join(root, 'src/styles.css'), 'utf8')]);
   assert.match(ui, /const setFolderPriority = async/);
-  assert.match(ui, /core\.set_torrent_file_priorities/);
+  assert.match(ui, /saveFilePriorities\(positions, priority, `folder:\$\{folder\}`/);
   assert.match(ui, /folder-priority-button/);
   assert.doesNotMatch(ui, /'Sample folder'/);
   assert.match(css, /\.folder-actions/);
@@ -1006,7 +1006,7 @@ test('desktop session stats live in the details pane, not between the table and 
   const ui = await source();
   const darkhand = await readFile(path.join(root, 'src/app/Darkhand.jsx'), 'utf8');
   assert.match(ui, /\{mobileLayout \? sessionOverview : \(\s*<DarkhandDetails/, 'phones keep the stats below the list');
-  assert.match(ui, /\{detail\s*\? <DetailDrawer key=\{detail\.hash\} torrent=\{detail\} inline networkTabs session=\{sessionOverview\}/);
+  assert.match(ui, /\{detail\s*\? <DetailDrawer key=\{detail\.hash\} torrent=\{detail\} selectedTab=\{detailTab\} onTabChange=\{setDetailTab\} inline networkTabs session=\{sessionOverview\}/);
   assert.match(ui, /: <SessionPane>\{sessionOverview\}<\/SessionPane>\}/, 'shown on its own with no torrent open');
   assert.match(ui, /\.\.\.\(session \? \['session'\] : \[\]\)/, 'Session tab beside Overview, Files, Peers and Trackers');
   assert.equal((ui.match(/<DarkhandOverview /g) || []).length, 1, 'rendered from one place');
@@ -1081,4 +1081,51 @@ test('the desktop table header is one row: column chooser above the ⋯ column, 
   assert.match(sizing, /\.table-shell \.check-cell input\[type="checkbox"\] \{ margin:0!important;/);
   assert.match(fit, /thead \.check-cell \{\s*width:34px!important;/);
   assert.match(ui, /const TABLE_FIXED_CHROME_WIDTH = 86;\s*const COMPACT_TABLE_FIXED_CHROME_WIDTH = 70;/, 'the column fitter reserves the wider checkbox column');
+});
+
+test('file priority changes start from Deluge’s current values and show what it kept', async () => {
+  const ui = await source();
+  const save = ui.slice(ui.indexOf('const saveFilePriorities'), ui.indexOf('const setFilePriority ='));
+  assert.match(ui, /rpc\('core\.get_torrent_status', \[torrent\.hash, \['file_priorities'\]\]\)/);
+  assert.ok(save.indexOf('readFilePriorities()') < save.indexOf("rpc('core.set_torrent_options'"), 'read before writing');
+  assert.match(save, /const confirmed = await readFilePriorities\(\)/, 'read back after writing');
+  assert.match(save, /Deluge did not apply the change to/);
+  assert.doesNotMatch(ui, /core\.set_torrent_file_priorities/, 'no deprecated full-list writes from a cached list');
+});
+
+test('the details tab stays open when switching torrents and resets when the pane closes', async () => {
+  const ui = await source();
+  assert.match(ui, /function DetailDrawer\(\{ torrent, selectedTab = 'overview', onTabChange,/);
+  assert.match(ui, /const tab = tabs\.includes\(selectedTab\) \? selectedTab : 'overview';/);
+  assert.match(ui, /useEffect\(\(\) => \{ if \(!detailOpen\) setDetailTab\('overview'\); \}, \[detailOpen\]\);/);
+  assert.equal((ui.match(/selectedTab=\{detailTab\}/g) || []).length, 2, 'desktop pane and phone drawer');
+  const reset = ui.slice(ui.indexOf("setFileAction({ index: null, error: '' });\n    setSelectedFiles(new Set());"), ui.indexOf('loadFiles();\n    return () => gate.current.cancel();'));
+  assert.doesNotMatch(reset, /setTab\('overview'\)/);
+});
+
+test('changing filters or the search keeps the selected torrents that are still listed', async () => {
+  const ui = await source();
+  const filterEffect = ui.slice(ui.indexOf("localStorage.setItem('deck-filter', filter);"), ui.indexOf('}, [filter, trackerFilter]);'));
+  assert.doesNotMatch(filterEffect, /setSelected\(new Set\(\)\)/);
+  assert.match(ui, /for \(const torrent of filtered\) if \(current\.has\(torrent\.hash\)\) visible\.add\(torrent\.hash\);/);
+  assert.match(ui, /const matches = torrentMatcher\(search\);/);
+});
+
+test('infinite ratios read ∞ and the library sorts with the shared model', async () => {
+  const ui = await source();
+  assert.match(ui, /const ratio = formatShareRatio\(torrent\.ratio\);/);
+  assert.match(ui, /title=\{ratio === '∞' \? 'Infinite share ratio' : undefined\}/);
+  assert.match(ui, /formatShareRatio\(t\.ratio\) !== '—' && <span>Ratio \{formatShareRatio\(t\.ratio\)\}<\/span>/);
+  assert.match(ui, /const sortTorrents = useMemo\(createTorrentSorter, \[\]\);/);
+  assert.match(ui, /const n = knownEta\(value\);/);
+});
+
+test('a failed session check offers a retry instead of the sign-in form', async () => {
+  const ui = await source();
+  assert.match(ui, /\.catch\(\(\) => \{ if \(active\) \{ setRestoreError\(true\); setLoading\(false\); \} \}\)/);
+  assert.match(ui, /\}, \[restoreAttempt\]\);/);
+  assert.match(ui, /window\.addEventListener\('online', retrySession\);/);
+  assert.match(ui, /if \(restoreError\) return \(/);
+  assert.match(ui, /Go to sign-in/);
+  assert.match(ui, /window\.addEventListener\('online', wake\);/, 'polling wakes when the device is back online');
 });

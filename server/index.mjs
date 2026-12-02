@@ -14,7 +14,7 @@ const MAX_BODY = 64 * 1024 * 1024;
 const ALLOWED_METHODS = new Set([
   'delugedeck.get_speed_history', 'delugedeck.get_tracker_icons', 'delugedeck.set_tracker_icon', 'delugedeck.remove_tracker_icon',
   'auth.login', 'auth.check_session', 'auth.delete_session', 'web.connected', 'web.connect', 'web.disconnect',
-  'web.update_ui', 'web.get_torrent_status', 'web.get_torrent_files', 'web.get_torrent_info',
+  'web.update_ui', 'web.get_torrent_status', 'web.get_torrent_files', 'web.get_torrent_info', 'core.get_torrent_status',
   'web.add_torrents', 'web.download_torrent_from_url', 'core.add_torrent_magnet', 'core.add_torrent_url',
   'core.pause_torrents', 'core.resume_torrents', 'core.remove_torrents', 'core.force_recheck',
   'core.force_reannounce', 'core.queue_top', 'core.queue_up', 'core.queue_down', 'core.queue_bottom',
@@ -207,6 +207,23 @@ function demoRpc(method, params) {
     return DEMO_FILES.map((file, index) => ({ path: file.path, size: file.size, progress: file.progress, priority: priorities[index] ?? 4, index }));
   }
   if (method === 'core.set_torrent_file_priorities') { demoFilePriorities.set(params[0], Array.isArray(params[1]) ? params[1].map((value) => Number(value) || 0) : []); return true; }
+  if (method === 'core.get_torrent_status') {
+    const status = {};
+    const keys = Array.isArray(params[1]) ? params[1] : [];
+    if (keys.includes('files')) status.files = DEMO_FILES.map((file, index) => ({ index, path: file.path, size: file.size }));
+    if (keys.includes('file_priorities')) {
+      const priorities = demoFilePriorities.get(params[0]) || DEMO_FILES.map((file) => file.priority);
+      status.file_priorities = DEMO_FILES.map((file, index) => priorities[index] ?? 4);
+    }
+    return status;
+  }
+  if (method === 'core.set_torrent_options') {
+    // Like Deluge: a priority list that doesn't cover every file is ignored.
+    const priorities = params[1]?.file_priorities;
+    if (Array.isArray(priorities) && priorities.length === DEMO_FILES.length)
+      ids.forEach((id) => demoFilePriorities.set(id, priorities.map((value) => Number(value) || 0)));
+    return null;
+  }
   if (method === 'core.pause_torrents') ids.forEach((id) => { if (demoTorrents.has(id)) demoTorrents.get(id).state = 'Paused'; });
   if (method === 'core.resume_torrents') ids.forEach((id) => { if (demoTorrents.has(id)) demoTorrents.get(id).state = 'Downloading'; });
   if (method.startsWith('core.queue_')) { moveDemoQueue(ids, method.slice('core.queue_'.length)); return true; }

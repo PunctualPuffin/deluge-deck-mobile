@@ -39,6 +39,24 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(result['samples'][0][1:], [150, 75])
             self.assertGreater(result['samples'][1][0] - result['samples'][0][0], result['interval'] * 2.5)
 
+    def test_compressed_sparse_buckets_weight_original_samples_across_restarts(self):
+        for step, span in ((60000, 7200000), (900000, 3 * module.DAY)):
+            history = module.SpeedHistory()
+            for t in range(0, 60000, 2000):
+                history.add(t, 0, 0)
+            history.add(step, 3100, 1550)
+            history.add(step * 2, 0, 0)
+            result = history.query(step * 2, span, 2)
+            self.assertEqual([row[1:] for row in result['samples']], [[97, 48]])
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / 'history.json'
+                history.save(path)
+                legacy_tiers = json.loads(path.read_text())['tiers']
+                self.assertTrue(all(len(row) == 3 for rows in legacy_tiers for row in rows))
+                restored = module.SpeedHistory()
+                restored.load(path, step * 2)
+                self.assertEqual(restored.query(step * 2, span, 2), result)
+
     def test_restart_continues_the_same_bucket_without_duplicate_points(self):
         history = module.SpeedHistory()
         history.add(100000, 100, 50)
@@ -54,11 +72,80 @@ class HistoryTests(unittest.TestCase):
                 self.assertEqual(history.query(902000, span)['samples'],
                                  [[104000, 200, 100], [900000, 600, 300]])
 
+    def test_time_correction_resumes_sampling_and_replaces_future_aggregates(self):
+        history = module.SpeedHistory()
+        for timestamp, down in ((98000, 100), (100000, 200), (122000, 800), (902000, 900)):
+            history.add(timestamp, down, down // 2)
+        history.add(100000, 300, 150)
+        history.add(102000, 200, 100)
+        history.add(122000, 400, 200)
+        self.assertEqual(history.query(902000, 3600000)['samples'],
+                         [[98000, 100, 50], [100000, 300, 150], [102000, 200, 100], [122000, 400, 200]])
+        self.assertEqual(history.query(902000, 7200000)['samples'],
+                         [[102000, 200, 100], [122000, 400, 200]])
+        self.assertEqual(history.query(902000, 3 * module.DAY)['samples'],
+                         [[122000, 250, 125]])
+
+    def test_older_history_file_resumes_its_partial_buckets(self):
+        # Older version-1 snapshots only stored tiers, including the average
+        # of the last unfinished bucket as the last row of each coarse tier.
+        tiers = [[[100000, 100, 50], [102000, 200, 100]], [[102000, 150, 75]], [[102000, 150, 75]]]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'history.json'
+            path.write_text(json.dumps({'version': 1, 'tiers': tiers}))
+            history = module.SpeedHistory()
+            history.load(path, 104000)
+            history.add(104000, 300, 150)
+            for span in (7200000, 3 * module.DAY):
+                self.assertEqual(history.query(104000, span)['samples'], [[104000, 200, 100]])
+
+    def test_clock_rollback_across_restart_keeps_only_elapsed_samples_in_the_current_bucket(self):
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory) / 'history.json'
+            for future in (30000, 80000, 920000):
+                with self.subTest(future=future):
+                    history = module.SpeedHistory()
+                    history.add(1000, 1000, 100)
+                    history.add(future, 800, 80)
+                    history.save(snapshot)
+                    restored = module.SpeedHistory()
+                    restored.load(snapshot, 20000)
+                    for span in (7200000, 3 * module.DAY):
+                        self.assertEqual(restored.query(20000, span)['samples'], [[1000, 1000, 100]])
+                    restored.add(21000, 0, 0)
+                    restored.save(snapshot)
+                    again = module.SpeedHistory()
+                    again.load(snapshot, 22000)
+                    for span in (7200000, 3 * module.DAY):
+                        self.assertEqual(again.query(22000, span)['samples'], [[21000, 500, 50]])
+
+    def test_full_retention_snapshot_reloads_within_file_limit(self):
+        history = module.SpeedHistory()
+        now = 1800000000000
+        limit = 2**53 - 1
+        for i, (step, keep) in enumerate(module.TIERS):
+            count = step // 2000
+            for timestamp in range(now - keep, now, step):
+                row = [timestamp, limit, limit] if i == 0 else [timestamp, limit * count, limit * count, count]
+                history.rows[i].append(row)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'history.json'
+            history.save(path)
+            self.assertLess(path.stat().st_size, 2 * 1024 * 1024)
+            restored = module.SpeedHistory()
+            restored.load(path, now)
+            samples = restored.query(now, 90 * module.DAY, 600)['samples']
+            self.assertTrue(590 <= len(samples) <= 600)
+            self.assertTrue(all(row[1:] == [limit, limit] for row in samples))
+
     def test_invalid_rates_corrupt_file_and_symlink(self):
         h = module.SpeedHistory()
         h.add(1000, -1, float('nan'))
-        h.add(1000, 999, 999)
-        self.assertEqual(list(h.rows[0]), [[1000, 0, 0]])
+        h.add(2000, 999, None)
+        h.add(3000, 0, 0)
+        h.add(3000, 999, 999)
+        h.add(None, 999, 999)
+        self.assertEqual(list(h.rows[0]), [[3000, 0, 0]])
         with tempfile.TemporaryDirectory() as directory:
             target = os.path.join(directory, 'target')
             link = os.path.join(directory, 'history')

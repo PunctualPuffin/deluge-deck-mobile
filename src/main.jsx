@@ -63,7 +63,7 @@ import {
   filePercentLabel,
 } from '../server/hosted-contracts.mjs';
 import { useWindowedRows } from './app/useWindowedRows.js';
-import { mapTorrents } from './app/torrent-model.js';
+import { createTorrentSorter, formatShareRatio, knownEta, mapTorrents, queueRank, torrentMatcher } from './app/torrent-model.js';
 import { api, pluginMode, rpc } from './app/api.js';
 import { decodeTorrentMetadata } from './app/torrent-metadata.js';
 import { daemonHostStatus, addedHostId } from '../server/hosted-contracts.mjs';
@@ -95,8 +95,6 @@ import './mobile-first.css';
 import { createPoller } from '../server/polling.mjs';
 
 const VERSION = APP_VERSION;
-const queueRank = (torrent) =>
-  Number(torrent.queue) >= 0 ? Number(torrent.queue) : Number.MAX_SAFE_INTEGER;
 const stateKey = (state = '') => state.toLowerCase().replaceAll(' ', '-');
 const countTorrentStates = (torrents) => torrents.reduce((counts, torrent) => {
   counts.all += 1;
@@ -122,12 +120,11 @@ const torrentsTotal = (trackers) => trackers.reduce((sum, [, count]) => sum + co
 const trackerLabel = (host) => (host === NO_TRACKER ? 'No tracker' : host);
 const shortHash = (hash = '') => `${hash.slice(0, 7)}…${hash.slice(-5)}`;
 const rate = (value = 0) => (value ? `${formatBytes(value)}/s` : '0');
+// Deluge reports ETAs up to a year; longer ones read as days and hours.
 const eta = (value = 0) => {
-  const n = Number(value) || 0;
-  if (!n || n >= 8640000) return '—';
-  return n < 3600
-    ? `${Math.floor(n / 60)}m`
-    : `${Math.floor(n / 3600)}h ${Math.floor((n % 3600) / 60)}m`;
+  const n = knownEta(value);
+  if (n === null) return '—';
+  return n < 60 ? '<1m' : elapsedTime(n);
 };
 
 // Google S2 serves a generic globe whenever it cannot find an icon, which made
@@ -620,6 +617,7 @@ function SearchField({ search, setSearch, placeholder = 'Search torrents…' }) 
         value={search}
         onChange={(event) => setSearch(event.target.value)}
         aria-label="Search torrents"
+        title="Words match in any order. Narrow with state:seeding or path:/media"
         placeholder={placeholder}
       />
       {!search && <kbd className="search-shortcut" aria-hidden="true">/</kbd>}
@@ -1858,7 +1856,7 @@ function MobileTorrentList({ torrents, selected, setSelected, selecting, setSele
               <span className="mobile-transfer-rates">
                 {down > 0 && <span><ArrowDown size={11} />{rate(down)}</span>}
                 {up > 0 && <span><ArrowUp size={11} />{rate(up)}</span>}
-                {down > 0 && eta(t.eta) !== '—' ? <span>{eta(t.eta)}</span> : !down && !up && Number(t.ratio) >= 0 && <span>Ratio {Number(t.ratio).toFixed(2)}</span>}
+                {down > 0 && eta(t.eta) !== '—' ? <span>{eta(t.eta)}</span> : !down && !up && formatShareRatio(t.ratio) !== '—' && <span>Ratio {formatShareRatio(t.ratio)}</span>}
               </span>
             </span>
           </button>
@@ -2029,19 +2027,10 @@ function TorrentTable({
   const visibleColumns = useMemo(() => columnOrder.filter(
     (key) => key === 'name' || columnVisibility[key],
   ), [columnOrder, columnVisibility]);
-  const sortedTorrents = useMemo(
-    () =>
-      [...torrents].sort((left, right) => {
-        const a = left[sort.key] ?? '';
-        const b = right[sort.key] ?? '';
-        return (
-          (typeof a === 'number' && typeof b === 'number'
-            ? a - b
-            : String(a).localeCompare(String(b))) * sort.direction
-        );
-      }),
-    [torrents, sort],
-  );
+  // Names sort naturally ("Part 2" before "Part 10") and unknown ETAs,
+  // ratios and swarm counts go last. Live rate updates reuse the order.
+  const sortTorrents = useMemo(createTorrentSorter, []);
+  const sortedTorrents = useMemo(() => sortTorrents(torrents, sort), [sortTorrents, torrents, sort]);
   const rows = useWindowedRows(sortedTorrents, { listRef: bodyRef, scrollRef, enabled: !loading && !mobile, resetKey: `${sort.key}:${sort.direction}` });
   const preferredColumnWidths = useMemo(
     () => ({ ...autoColumnWidths, ...columnWidths }),
@@ -2219,12 +2208,14 @@ function TorrentTable({
         </td>
       );
     if (key === 'eta') return <td key={key} data-column={key}>{eta(torrent.eta)}</td>;
-    if (key === 'ratio')
+    if (key === 'ratio') {
+      const ratio = formatShareRatio(torrent.ratio);
       return (
-        <td key={key} className="ratio-cell" data-column={key}>
-          {Number(torrent.ratio) < 0 ? '—' : Number(torrent.ratio || 0).toFixed(2)}
+        <td key={key} className="ratio-cell" data-column={key} title={ratio === '∞' ? 'Infinite share ratio' : undefined}>
+          {ratio}
         </td>
       );
+    }
     if (key === 'seeds')
       return (
         <td
@@ -2820,12 +2811,14 @@ function SessionPane({ children }) {
     </section>
   );
 }
-function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs = false, session = null }) {
+function DetailDrawer({ torrent, selectedTab = 'overview', onTabChange, onClose, onAction, inline = false, networkTabs = false, session = null }) {
   const drawerRef = useRef(null);
   useModalFocus(drawerRef, !inline);
   useDialogDismiss(onClose, drawerRef, false, !inline);
-  const [tab, setTab] = useState('overview');
   const tabs = [...(networkTabs ? ['overview', 'files', 'peers', 'trackers'] : ['overview', 'files']), ...(session ? ['session'] : [])];
+  // The app owns the tab so it stays open when you switch torrents.
+  const tab = tabs.includes(selectedTab) ? selectedTab : 'overview';
+  const setTab = (name) => onTabChange?.(name);
   const [files, setFiles] = useState([]);
   const [fileState, setFileState] = useState({ status: 'idle', error: '' });
   const [fileAction, setFileAction] = useState({ index: null, error: '' });
@@ -2867,82 +2860,56 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
         error: failure?.message || 'Deluge did not return file details.',
       });
   };
-  const setFilePriority = async (position, priority) => {
-    const next = files.map((file, index) =>
-      index === position ? { ...file, priority: Number(priority) } : file,
-    );
-    const priorities = [];
-    next.forEach((file, index) => {
-      priorities[
-        Number.isInteger(Number(file.index)) ? Number(file.index) : index
-      ] = Number(file.priority ?? 4);
-    });
-    setFileAction({ index: position, error: '' });
+  // Another Deluge client may have changed priorities since this list loaded,
+  // and Deluge ignores a list that doesn't cover every file. Start from its
+  // current values, change only the files picked here, then show what it kept.
+  const fileIndex = (file, position) => (Number.isInteger(file?.index) ? file.index : position);
+  const readFilePriorities = async () => {
+    const status = await rpc('core.get_torrent_status', [torrent.hash, ['file_priorities']]);
+    const priorities = status?.file_priorities;
+    if (!Array.isArray(priorities) || !priorities.length || priorities.some((value) => !Number.isInteger(value)))
+      throw new Error('Deluge did not return the current file priorities.');
+    return priorities;
+  };
+  const saveFilePriorities = async (positions, priority, target, failure) => {
+    if (!positions.length) return;
+    const value = Number(priority);
+    setFileAction({ index: target, error: '' });
     try {
-      await rpc('core.set_torrent_file_priorities', [torrent.hash, priorities]);
-      setFiles(next);
-      setFileAction({ index: null, error: '' });
-    } catch (reason) {
+      const priorities = [...await readFilePriorities()];
+      const indexes = positions.map((position) => fileIndex(files[position], position));
+      if (indexes.some((index) => index < 0 || index >= priorities.length))
+        throw new Error('Deluge’s file list changed. Reopen the files and try again.');
+      indexes.forEach((index) => { priorities[index] = value; });
+      await rpc('core.set_torrent_options', [[torrent.hash], { file_priorities: priorities }]);
+      const confirmed = await readFilePriorities().catch(() => priorities);
+      setFiles((current) => current.map((file, position) => {
+        const kept = confirmed[fileIndex(file, position)];
+        return kept === undefined || kept === Number(file.priority) ? file : { ...file, priority: kept };
+      }));
+      const missed = indexes.filter((index) => confirmed[index] !== value).length;
       setFileAction({
         index: null,
-        error: reason.message || 'Deluge could not update this file.',
+        error: missed ? `Deluge did not apply the change to ${missed} ${missed === 1 ? 'file' : 'files'}. Current priorities are shown.` : '',
       });
+    } catch (reason) {
+      setFileAction({ index: null, error: reason.message || failure });
     }
   };
+  const setFilePriority = (position, priority) =>
+    saveFilePriorities([position], priority, position, 'Deluge could not update this file.');
   const setFileWanted = async (position) =>
     setFilePriority(position, Number(files[position]?.priority) === 0 ? 4 : 0);
-  const setSelectedPriority = async (priority) => {
-    if (!selectedFiles.size) return;
-    const value = Number(priority);
-    const next = files.map((file, index) =>
-      selectedFiles.has(index) ? { ...file, priority: value } : file,
-    );
-    const priorities = [];
-    next.forEach((file, index) => {
-      priorities[
-        Number.isInteger(Number(file.index)) ? Number(file.index) : index
-      ] = Number(file.priority ?? 4);
-    });
-    setFileAction({ index: 'selection', error: '' });
-    try {
-      await rpc('core.set_torrent_file_priorities', [torrent.hash, priorities]);
-      setFiles(next);
-      setFileAction({ index: null, error: '' });
-    } catch (reason) {
-      setFileAction({
-        index: null,
-        error: reason.message || 'Deluge could not update the selected files.',
-      });
-    }
-  };
+  const setSelectedPriority = async (priority) =>
+    saveFilePriorities([...selectedFiles], priority, 'selection', 'Deluge could not update the selected files.');
   const folderFiles = (folder) =>
     folder === 'Files'
       ? files
       : files.filter((file) => file.path.startsWith(`${folder}/`));
   const setFolderPriority = async (folder, priority) => {
     const members = new Set(folderFiles(folder));
-    const next = files.map((file) =>
-      members.has(file)
-        ? { ...file, priority: Number(priority) }
-        : file,
-    );
-    const priorities = [];
-    next.forEach((file, index) => {
-      priorities[
-        Number.isInteger(Number(file.index)) ? Number(file.index) : index
-      ] = Number(file.priority ?? 4);
-    });
-    setFileAction({ index: `folder:${folder}`, error: '' });
-    try {
-      await rpc('core.set_torrent_file_priorities', [torrent.hash, priorities]);
-      setFiles(next);
-      setFileAction({ index: null, error: '' });
-    } catch (reason) {
-      setFileAction({
-        index: null,
-        error: reason.message || 'Deluge could not update this folder.',
-      });
-    }
+    const positions = files.flatMap((file, position) => (members.has(file) ? [position] : []));
+    return saveFilePriorities(positions, priority, `folder:${folder}`, 'Deluge could not update this folder.');
   };
   const treeRows = useMemo(() => fileTreeRows(files), [files]);
   const toggleFileSelection = (position) =>
@@ -3002,7 +2969,6 @@ function DetailDrawer({ torrent, onClose, onAction, inline = false, networkTabs 
     }
   };
   useEffect(() => {
-    setTab('overview');
     setFileAction({ index: null, error: '' });
     setSelectedFiles(new Set());
     setEditingPath('');
@@ -5297,6 +5263,15 @@ function App() {
   const [connected, setConnected] = useState(false);
   const [sessionData, setSessionData] = useState(null);
   const [sessionReady, setSessionReady] = useState(false);
+  // A session check that fails for any reason other than "signed out" offers
+  // a retry, and retries by itself when the device is back online or reopened.
+  const [restoreAttempt, setRestoreAttempt] = useState(0);
+  const [restoreError, setRestoreError] = useState(false);
+  const retrySession = () => {
+    setSessionReady(false);
+    setRestoreError(false);
+    setRestoreAttempt((attempt) => attempt + 1);
+  };
   const [torrents, setTorrents] = useState([]);
   const [stats, setStats] = useState({});
   const [loading, setLoading] = useState(true);
@@ -5317,6 +5292,9 @@ function App() {
   };
   const [actionBusy, setActionBusy] = useState('');
   const [detail, setDetail] = useState(null);
+  const [detailTab, setDetailTab] = useState('overview');
+  const detailOpen = Boolean(detail);
+  useEffect(() => { if (!detailOpen) setDetailTab('overview'); }, [detailOpen]);
   const [addFiles, setAddFiles] = useState(null);
   const [menuTorrent, setMenuTorrent] = useState(null);
   const [menuPosition, setMenuPosition] = useState(null);
@@ -5496,21 +5474,34 @@ function App() {
     }
   };
   useEffect(() => {
+    let active = true;
     api
       .session()
       .then(async (result) => {
         // An expired Deluge session is renewed with the remembered password
         // before the login form would ever show.
         const session = result.authenticated ? result : (await signInWithRememberedLogin(api.connect)) || result;
+        if (!active) return;
         setSessionData(session);
         // A disconnected daemon does not invalidate the browser's login.
         // Keep the dashboard and Connection Manager available for recovery.
         setConnected(Boolean(session.authenticated));
         if (!session.authenticated) setLoading(false);
       })
-      .catch(() => setLoading(false))
-      .finally(() => setSessionReady(true));
-  }, []);
+      .catch(() => { if (active) { setRestoreError(true); setLoading(false); } })
+      .finally(() => { if (active) setSessionReady(true); });
+    return () => { active = false; };
+  }, [restoreAttempt]);
+  useEffect(() => {
+    if (!restoreError) return undefined;
+    const retryWhenVisible = () => { if (!document.hidden) retrySession(); };
+    window.addEventListener('online', retrySession);
+    document.addEventListener('visibilitychange', retryWhenVisible);
+    return () => {
+      window.removeEventListener('online', retrySession);
+      document.removeEventListener('visibilitychange', retryWhenVisible);
+    };
+  }, [restoreError]);
   const pollState = useRef(null);
   pollState.current = { refresh, torrents };
   useEffect(() => {
@@ -5525,12 +5516,15 @@ function App() {
         return refreshFailures.current ? Math.min(base * 2 ** refreshFailures.current, 30000) : base;
       },
     });
-    const onVisibility = () => { void poller.wake(); };
-    void poller.wake();
-    document.addEventListener('visibilitychange', onVisibility);
+    // Coming back online or to the app refreshes straight away.
+    const wake = () => { void poller.wake(); };
+    wake();
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
     return () => {
       poller.stop();
-      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
     };
   }, [connected, refreshMs]);
   useEffect(() => {
@@ -5545,7 +5539,6 @@ function App() {
   useEffect(() => {
     localStorage.setItem('deck-filter', filter);
     localStorage.setItem('deck-tracker-filter', trackerFilter);
-    setSelected(new Set());
   }, [filter, trackerFilter]);
   useEffect(() => {
     if (!copied) return undefined;
@@ -5554,7 +5547,7 @@ function App() {
   }, [copied]);
   const filtered = useMemo(
     () => {
-      const query = search.toLowerCase();
+      const matches = torrentMatcher(search);
       return torrents.filter((torrent) => {
         const allowed =
           filter === 'all' ||
@@ -5564,15 +5557,22 @@ function App() {
         return (
           allowed &&
           (trackerFilter === 'all' || trackerKey(torrent) === trackerFilter) &&
-          (!search ||
-            `${torrent.name} ${torrent.hash} ${torrent.tracker_host || ''}`
-              .toLowerCase()
-              .includes(query))
+          (!matches || matches(torrent))
         );
       });
     },
     [torrents, filter, trackerFilter, search],
   );
+  // Changing filters or the search keeps the selected torrents that are still
+  // listed, so bulk actions never reach torrents you can no longer see.
+  useLayoutEffect(() => {
+    setSelected((current) => {
+      if (!current.size) return current;
+      const visible = new Set();
+      for (const torrent of filtered) if (current.has(torrent.hash)) visible.add(torrent.hash);
+      return visible.size === current.size ? current : visible;
+    });
+  }, [filtered]);
   const trackers = useMemo(() => countTrackers(torrents), [torrents]);
   const [trackerIcons, setTrackerIcons] = useState({});
   const [trackerIconsAvailable, setTrackerIconsAvailable] = useState(false);
@@ -5737,6 +5737,25 @@ function App() {
     if (!modalStack.length) setAddFiles(files);
   };
   if (!sessionReady) return <div className="deck-boot-splash">Deluge</div>;
+  if (restoreError) return (
+    <main className="login-shell">
+      <section className="login-card">
+        <Brand />
+        <div className="login-intro" role="alert">
+          <h1>Couldn’t reach Deluge</h1>
+          <p>Your session is probably still valid. Deck tries again when your connection comes back.</p>
+        </div>
+        <div className="login-form login-restore">
+          <button type="button" className="primary-button wide" onClick={retrySession} autoFocus>
+            <RefreshCw size={17} /> Try again
+          </button>
+          <button type="button" className="secondary-button wide" onClick={() => setRestoreError(false)}>
+            Go to sign-in
+          </button>
+        </div>
+      </section>
+    </main>
+  );
   if (!connected)
     return (
       <Login
@@ -5896,7 +5915,7 @@ function App() {
             {mobileLayout ? sessionOverview : (
               <DarkhandDetails layout={darkhandLayout} setLayout={setDarkhandLayout} torrentHash={detail?.hash}>
                 {detail
-                  ? <DetailDrawer key={detail.hash} torrent={detail} inline networkTabs session={sessionOverview} onClose={() => { setDetail(null); setDarkhandLayout(current => ({ ...current, collapsed: true })); }} onAction={action => act(action, [detail.hash])} />
+                  ? <DetailDrawer key={detail.hash} torrent={detail} selectedTab={detailTab} onTabChange={setDetailTab} inline networkTabs session={sessionOverview} onClose={() => { setDetail(null); setDarkhandLayout(current => ({ ...current, collapsed: true })); }} onAction={action => act(action, [detail.hash])} />
                   : <SessionPane>{sessionOverview}</SessionPane>}
               </DarkhandDetails>
             )}
@@ -5967,6 +5986,8 @@ function App() {
         <DetailDrawer
           key={detail.hash}
           torrent={detail}
+          selectedTab={detailTab}
+          onTabChange={setDetailTab}
           networkTabs
           onClose={() => setDetail(null)}
           onAction={(action) => act(action, [detail.hash])}
